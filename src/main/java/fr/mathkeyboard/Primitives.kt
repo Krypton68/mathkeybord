@@ -90,7 +90,7 @@ internal fun antiderivative(f:Expression,deg:Boolean=false):Antiderivative? {
     if(f.fixed) {
         val k=f.at(0.0)
         if(!k.isFinite()) return null
-        return Antiderivative("("+f.pretty()+")·x","La primitive d’une constante k est kx.") { k*it }
+        return Antiderivative("("+f.pretty()+")·x","La primitive d’une constante k est k·x.") { k*it }
     }
     val a=f.left ?: return null
     val b=f.right
@@ -136,7 +136,7 @@ internal fun primitiveAnswer(f:Expression,deg:Boolean=false):Answer {
     return Answer(formula,p.rule+"\nF′(x) = "+f.pretty()+" sur chaque intervalle de définition.",antiderivative=p.formula)
 }
 
-internal fun integralAnswer(f:Expression,area:Area,graph:Boolean=false,deg:Boolean=false):Answer {
+internal fun integralAnswer(f:Expression,area:Area,graph:Boolean=false,deg:Boolean=false,variable:String="x"):Answer {
     val (a,b,value,surface)=area
     val p=antiderivative(f,deg)
     val left=p?.at?.invoke(a) ?: Double.NaN
@@ -144,7 +144,8 @@ internal fun integralAnswer(f:Expression,area:Area,graph:Boolean=false,deg:Boole
     val ok=left.isFinite() && right.isFinite() && abs((right-left)-value)<=1e-5*max(1.0,surface)
     val q=if(ok) p?.coefficients else null
     val exact=if(q==null) null else runCatching { q.evalAt(Ratio.decimal(b))-q.evalAt(Ratio.decimal(a)) }.getOrNull()?.takeIf { it.toString().length<=24 }
-    val formula=if(ok) p!!.formula else "∫[${fmt(a)}, x] ${f.pretty().replace('x','t')} dt"
+    val dummy=if(variable=="t") 'u' else 't'
+    val formula=if(ok) p!!.formula else "∫[${fmt(a)}, x] ${f.pretty().replace('x',dummy)} d$dummy"
     val result=when {
         exact==null -> "≈ "+fmt(value)
         exact.d==java.math.BigInteger.ONE -> "= $exact"
@@ -161,5 +162,5 @@ internal fun integralAnswer(f:Expression,area:Area,graph:Boolean=false,deg:Boole
         if(graph) append("\nFerme les outils pour retrouver la zone coloriée.")
     }
     val body="F(x) = $formula + C\nI = F(${fmt(b)}) − F(${fmt(a)})\nI $result\nAire ≈ ${fmt(surface)}"
-    return Answer(body,steps,antiderivative=formula,notice=if(ok) null else "Primitive définie par une intégrale · calcul numérique")
+    return Answer(body,steps,antiderivative=formula,notice=if(ok) null else "Primitive définie par une intégrale · calcul numérique").inVariable(variable)
 }

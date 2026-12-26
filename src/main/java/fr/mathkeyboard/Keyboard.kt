@@ -241,7 +241,7 @@ class Keyboard : InputMethodService() {
             }
         }
     }
-    private fun LinearLayout.character(label:String,style:Style=LETTER,latin:Boolean=false) {
+    private fun LinearLayout.character(label:String,style:Style=LETTER,latin:Boolean=false,weight:Float=1f) {
         fun type(value:String) {
             insert(value)
             if(latin && shift==ShiftState.ONCE && value.first().isLetter()) {
@@ -249,7 +249,7 @@ class Keyboard : InputMethodService() {
                 draw()
             }
         }
-        key(label,style) { type(label) }
+        key(label,style,weight) { type(label) }
         val surprise=if(!latin) null else when(label.lowercase()) {
             "f" -> Surprise.HINT
             "o" -> Surprise.EGG
@@ -294,6 +294,10 @@ class Keyboard : InputMethodService() {
         }
         for(line in matPlus.getValue(category)) row().apply {
             for(item in line) {
+                if(item=="=") {
+                    character(item,OPERATOR)
+                    continue
+                }
                 key(item,if(item.length>=5) FUNCTION else LETTER)
                 getChildAt(childCount-1).setOnLongClickListener { favorite(item);true }
             }
@@ -331,9 +335,10 @@ class Keyboard : InputMethodService() {
                 draw()
             }
         }
-        for(line in listOf("789+","456−","123(","0xn)")) row().apply {
+        val lines=listOf("789+","456−","123(","0xtn)")
+        for(line in lines) row().apply {
             for(c in line) key(fractionKey(fraction,c),if(c.isDigit()) LETTER else OPERATOR)
-            if(line=="0xn)") {
+            if(line==lines.last()) {
                 trashKey()
                 backspaceKey()
             }
@@ -394,7 +399,7 @@ class Keyboard : InputMethodService() {
         } catch (_:IllegalArgumentException) {
             proposedGraph=graphSuggestion(raw,degrees)
             if(proposedGraph==null) {
-                Toast.makeText(this,"Écris une fonction comme x²−2 sur une ligne ou sélectionne-la.",Toast.LENGTH_LONG).show()
+                Toast.makeText(this,"Utilise une seule variable, x ou t. Essaie x²−2 ou sin(t).",Toast.LENGTH_LONG).show()
                 return
             }
         }
@@ -411,10 +416,11 @@ class Keyboard : InputMethodService() {
                 setPadding(dp(12),0,dp(12),0)
             },-1,dp(heightKey*rows))
         }
-        message("Tu voulais écrire la lettre x ?",18f,colors.text,2)
+        val variable=graphVariable(formula)
+        message("Tu voulais écrire la lettre $variable ?",18f,colors.text,2)
         message("Le signe × sert à multiplier. Il manque un nombre ou une lettre après ce signe.",15f,colors.muted,2)
         val preview=TextView(this).apply {
-            text="f(x) = $formula"
+            text="f($variable) = $formula"
             isSingleLine=true
             textSize=20f
             typeface=medium
@@ -430,7 +436,7 @@ class Keyboard : InputMethodService() {
         message("Le tracé laisse ton texte intact.",13f,colors.muted,1)
         row().apply {
             key("Retour",ACTION) { proposedGraph=null; draw() }
-            key("Tracer avec x",PRIMARY,1.6f) {
+            key("Tracer avec $variable",PRIMARY,1.6f) {
                 proposedGraph=null
                 graph=formula
                 draw()
@@ -442,7 +448,7 @@ class Keyboard : InputMethodService() {
         val plot=GraphView(this,colors,base,formula,degrees)
         row().apply {
             addView(TextView(this@Keyboard).apply {
-                text="f(x) = $formula"
+                text=plot.title
                 typeface=medium
                 gravity=Gravity.CENTER_VERTICAL
                 setTextColor(colors.accent)
@@ -484,6 +490,7 @@ class Keyboard : InputMethodService() {
         } else if(studyNext) { studyNext=false;lab(backToGraph()).report(plot) }
     }
     private fun showTable(base:Expression,lo:Double,hi:Double,order:Int,back:()->Unit,limits:Boolean=false) {
+        val variable=graphVariable(graph.orEmpty())
         panel.removeViews(1,panel.childCount-1)
         row().apply {
             addView(TextView(this@Keyboard).apply {
@@ -501,7 +508,7 @@ class Keyboard : InputMethodService() {
             key("‹ Graphe",ACTION,1f,click=back)
         }
         row().apply {
-            for(i in 0..2) key(functionNames[i]+"(x)",if(i==order) PRIMARY else ACTION) {
+            for(i in 0..2) key(functionNames[i]+"($variable)",if(i==order) PRIMARY else ACTION) {
                 showTable(base,lo,hi,i,back,limits)
             }
             key(if(limits) "✓ Limites" else "Avec limites",if(limits) FUNCTION else TOOL,1.56f,
@@ -521,7 +528,7 @@ class Keyboard : InputMethodService() {
             return
         }
         val expression=TextView(this).apply {
-            text="${functionNames[order]}(x) = ${table.formula}"
+            text="${functionNames[order]}($variable) = ${table.formula.inVariable(variable)}"
             typeface=medium; textSize=17f; isSingleLine=true
             setTextColor(colors.accent)
             gravity=Gravity.CENTER_VERTICAL
@@ -533,7 +540,7 @@ class Keyboard : InputMethodService() {
         },-1,dp(heightKey))
         val available=panel.width.takeIf { it>0 } ?: resources.displayMetrics.widthPixels
         val viewport=available-panel.paddingLeft-panel.paddingRight-dp(4)
-        val grid=VariationView(this,colors,table,order,viewport)
+        val grid=VariationView(this,colors,table,order,viewport,variable)
         val scroller=HorizontalScrollView(this).apply {
             addView(grid,grid.naturalWidth,-1)
             isScrollbarFadingEnabled=false
@@ -588,7 +595,7 @@ class Keyboard : InputMethodService() {
             }
         }
         if(inFraction) row().apply {
-            for(s in listOf("x","y","z","x²","n","a","b","θ")) key(s,TOOL)
+            for(s in mathVariables+listOf("x²","n","a","b","θ")) key(s,TOOL)
         }
         row().apply {
             for ((n,digit) in superscripts.withIndex()) key(digit.toString(),POWER,desc="Exposant $n")
@@ -601,9 +608,13 @@ class Keyboard : InputMethodService() {
                     s in "πe" -> FUNCTION
                     else -> OPERATOR
                 }
-                key(s,style,if(s=="=") 2f else 1f) { insert(mathToken(s)) }
+                when(s) {
+                    "=" -> character(s,style,weight=2f)
+                    "(",")" -> character(s,style)
+                    else -> key(s,style) { insert(mathToken(s)) }
+                }
             }
-            if(i==0 && !inFraction) for(v in listOf("x","y","z")) key(v,TOOL)
+            if(i==0 && !inFraction) for(v in mathVariables) key(v,TOOL)
             if(i==mathRows.lastIndex) {
                 if(!inFraction) key("Outils",TOOL,1.55f) { lab().home() }
                 trashKey()

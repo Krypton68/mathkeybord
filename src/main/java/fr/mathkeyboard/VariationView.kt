@@ -13,7 +13,7 @@ internal val functionNames=listOf("f","f′","f″","f‴")
 /** One shared abscissa per column. Long tables pan horizontally under the fixed row titles. */
 internal class VariationView(
     context:Context, private val colors:Palette, private val table:Variation,
-    private val order:Int, private val viewport:Int
+    private val order:Int, private val viewport:Int, private val variable:String
 ): View(context) {
     private val d=resources.displayMetrics.density
     private val p=Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -150,7 +150,7 @@ internal class VariationView(
         drawRect(offset.toFloat(),0f,offset+stub,h*.24f,p)
         line(offset+stub,0f,offset+stub,h,colors.rule)
         for(y in listOf(.24f*h,.48f*h)) line(0f,y,w,y,colors.rule)
-        label("x",offset+stub*.5f,h*.12f,colors.muted,16f)
+        label(variable,offset+stub*.5f,h*.12f,colors.muted,16f)
         label(functionNames[order+1],offset+stub*.5f,h*.36f,colors.muted,17f)
         label(functionNames[order],offset+stub*.5f,h*.74f,colors.accent,19f)
     }

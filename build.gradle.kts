@@ -12,8 +12,8 @@ android {
     defaultConfig {
         minSdk = 24
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.0.2"
+        versionCode = 35
+        versionName = "1.0.6"
     }
 }
 kotlin {

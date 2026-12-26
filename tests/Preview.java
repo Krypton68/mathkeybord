@@ -187,6 +187,54 @@ public class Preview {
     ed.setSelection(0,ed.length());tap(v,"Insérer F(x)");
     Assert.assertEquals("x³/3",ed.getText().toString());
   }
+  @Test public void exactAngles106() throws Exception {
+    Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
+    View v=k.onCreateInputView();
+    android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
+    host.setContentView(v);
+    EditText ed=new EditText(host);
+    InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
+    ReflectionHelpers.setField(k,"mInputConnection",ic);
+    ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
+    seq(v,"MAT","RAD","cos","3","0",")","Calculer");
+    String line="cos(30) = √3/2 ≈ 0,866025403784";
+    Assert.assertEquals(line,ed.getText().toString());
+    for(String original:new String[]{line,"cos(30) = 0,866025403784","cos(30)"}) {
+      ed.setText(original);ed.setSelection(ed.length());
+      seq(v,"Outils","Exact / décimal");
+      Assert.assertNotNull(find(v,"cos(30)"));
+      tap(v,"Calculer");
+      Assert.assertNotNull(find(v,"√3/2"));
+      Assert.assertNotNull(find(v,"30° = π/6 rad"));
+      Assert.assertNotNull(find(v,"≈ 0,866025403784"));
+      if(original.equals(line)) shot(v,"cos30deg106",1176,0);
+      tap(v,"Copier");
+      Assert.assertEquals("√3/2",k.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString());
+      tap(v,"Décimal");
+      Assert.assertNotNull(find(v,"0,866025403784"));
+      tap(v,"Forme exacte");
+      Assert.assertEquals(original,ed.getText().toString());
+      ed.setSelection(0,ed.length());tap(v,"Insérer");
+      Assert.assertEquals("√3/2",ed.getText().toString());
+    }
+    ed.setText("");
+    seq(v,"DEG","cos","π","÷","6",")","Calculer");
+    Assert.assertEquals("cos(π÷6) = √3/2 ≈ 0,866025403784",ed.getText().toString());
+    seq(v,"Outils","Exact / décimal","Calculer","Voir les étapes");
+    Assert.assertNotNull(find(v,"√3/2"));
+    shot(v,"cosRad106",1176,0);tap(v,"Fermer");
+    ed.setText("");
+    seq(v,"cos","3","0",")","Calculer","Outils","Exact / décimal","Calculer");
+    Assert.assertTrue(ed.getText().toString().startsWith("cos(30) ≈ "));
+    Assert.assertNull(find(v,"√3/2"));
+    Assert.assertNull(find(v,"Forme exacte"));
+    tap(v,"Fermer");ed.setText("");
+    seq(v,"RAD","sin","3","0",")","Calculer");
+    Assert.assertEquals("sin(30) = 1/2 = 0,5",ed.getText().toString());
+    seq(v,"Outils","Exact / décimal","Calculer");
+    Assert.assertNotNull(find(v,"1/2"));
+    Assert.assertNotNull(find(v,"= 0,5"));
+  }
   @Test public void tools() throws Exception {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
     View v=k.onCreateInputView();
@@ -202,7 +250,7 @@ public class Preview {
     seq(v,"Résoudre","Voir les étapes");shot(v,"solutions",1176,0);
     Assert.assertNotNull(find(v,"x = 2  ou  3"));tap(v,"Insérer");
     Assert.assertEquals("x = 2  ou  3",ed.getText().toString());ed.setText("");
-    seq(v,"Outils","Exact / décimal","Calculer","Forme exacte","Insérer");
+    seq(v,"Outils","Exact / décimal","Calculer","Décimal","Forme exacte","Insérer");
     Assert.assertEquals("1/2",ed.getText().toString());ed.setText("");
     seq(v,"Outils","Saisie","Fraction empilée");shot(v,"stacked",1176,0);
     seq(v,"Modifier le numérateur","2","x","²","OK","Insérer");
@@ -711,6 +759,148 @@ public class Preview {
       Assert.assertEquals(text.length(),text.getLayout().getLineEnd(text.getLineCount()-1));
       tap(v,surpriseClose);pause(60);
     }
+  }
+  @Test public void time105() throws Exception {
+    Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
+    View v=k.onCreateInputView();
+    android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
+    host.setContentView(v);
+    EditText ed=new EditText(host);
+    InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
+    ReflectionHelpers.setField(k,"mInputConnection",ic);
+    ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
+    tap(v,"MAT");pause(120);shot(v,"time105",1176,0);
+    View z=clickable(v,"z"),t=clickable(v,"t");
+    Assert.assertSame(z.getParent(),t.getParent());
+    Assert.assertEquals(z.getRight(),t.getLeft());
+    touchTap(v,"t");seq(v,"²","−","2","Graphe");
+    Assert.assertEquals("t²−2",ed.getText().toString());
+    Assert.assertNotNull(find(v,"f(t) = t²−2"));shot(v,"timeGraph105",1176,0);
+    seq(v,"Tableau de variation","f′(t)");
+    Assert.assertNotNull(find(v,"f′(t) = 2t"));shot(v,"timeTable105",1176,0);
+    seq(v,"Avec limites","f″(t)");
+    Assert.assertNotNull(find(v,"f″(t) = 2"));
+    seq(v,"‹ Graphe","Courbes","Aire","Calculer et colorier");
+    Assert.assertNotNull(find(v,"Insérer F(t)"));
+    seq(v,"Fermer","Retour");ed.setText("");
+    seq(v,"Fraction","sin","t",")","Numérateur → Dénominateur","t","Terminer le dénominateur","Graphe");
+    Assert.assertEquals("(sin(t))/(t)",ed.getText().toString());
+    Assert.assertNotNull(find(v,"f(t) = (sin(t))/(t)"));
+    tap(v,"Retour");ed.setText("");
+    seq(v,"³⁄₄","ᵗ","Dénominateur ↓","ₜ","₊","₁","Terminé","Graphe");
+    Assert.assertEquals("ᵗ⁄ₜ₊₁",ed.getText().toString());
+    Assert.assertNotNull(find(v,"f(t) = ᵗ⁄ₜ₊₁"));
+    tap(v,"Retour");ed.setText("");
+    seq(v,"Outils","Résoudre","Modifier Relation","3","t","=","6","OK","Résoudre");
+    Assert.assertNotNull(find(v,"t = 2"));
+    tap(v,"Fermer");
+    seq(v,"t","²","Outils","Intégrale","Calculer","Copier F(t)");
+    Assert.assertEquals("t³/3",k.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString());
+  }
+  @Test public void membership104() throws Exception {
+    Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
+    View v=k.onCreateInputView();
+    android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
+    host.setContentView(v);
+    EditText ed=new EditText(host);
+    InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
+    ReflectionHelpers.setField(k,"mInputConnection",ic);
+    ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
+    tap(v,"MAT");pause(120);
+    for(String key:new String[]{"(",")","="}) touchTap(v,key);
+    Assert.assertEquals("()=",ed.getText().toString());
+    ed.setText("");
+    seq(v,"x","Espace");
+    for(String[] pair:new String[][]{{"=","∈"},{"(","{"},{")","}"}}) {
+      String base=pair[0],target=pair[1];
+      long t=android.os.SystemClock.uptimeMillis();
+      touchAt(v,base,MotionEvent.ACTION_DOWN,t);pause(810);
+      if(base.equals("=")) shot(v,"membership104",1176,0);
+      if(base.equals("(")) shot(v,"brace104",1176,0);
+      View choice=clickable(v,target),key=clickable(v,base);
+      Assert.assertTrue(target,choice.isShown());
+      if(!base.equals("=")) {
+        int center=key.getLeft()+key.getWidth()/2;
+        Assert.assertTrue(target,choice.getLeft()<=center && center<choice.getRight());
+      }
+      touchAt(v,target,MotionEvent.ACTION_MOVE,t);
+      touchAt(v,target,MotionEvent.ACTION_UP,t);pause(60);
+      Assert.assertNull(find(v,"Fermer les variantes"));
+      if(base.equals("=")) tap(v,"Espace");
+      if(base.equals("(")) seq(v,"1",",","Espace","2");
+    }
+    Assert.assertEquals("x ∈ {1, 2}",ed.getText().toString());
+    ed.setText("");
+    tap(v,"x");variant(v,"=","∉");variant(v,"(","{");tap(v,"0");variant(v,")","}");
+    Assert.assertEquals("x∉{0}",ed.getText().toString());
+    ed.setText("");
+    tap(v,"Fraction");variant(v,"(","{");tap(v,"1");variant(v,")","}");
+    seq(v,"Numérateur → Dénominateur","x");variant(v,"=","∈");
+    variant(v,"(","{");tap(v,"2");variant(v,")","}");tap(v,"Terminer le dénominateur");
+    Assert.assertEquals("({1})/(x∈{2})",ed.getText().toString());
+    ed.setText("");
+    seq(v,"MAT+","Algèbre");shot(v,"algebra104",1176,0);
+    for(String key:new String[]{"∈","{","ℕ","}","∉","ℝ"}) touchTap(v,key);
+    Assert.assertEquals("∈{ℕ}∉ℝ",ed.getText().toString());
+    ed.setText("");
+    tap(v,"123");variant(v,"=","∉");seq(v,"{","1","}");
+    Assert.assertEquals("∉{1}",ed.getText().toString());
+    ed.setText("");
+    seq(v,"MAT","Outils","Résoudre","Modifier Relation","x");
+    variant(v,"=","∉");variant(v,"(","{");tap(v,"0");variant(v,")","}");
+    Assert.assertNotNull(find(v,"x∉{0}│"));
+    Assert.assertEquals("",ed.getText().toString());
+  }
+  @Test public void comparisons103() throws Exception {
+    Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
+    View v=k.onCreateInputView();
+    android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
+    host.setContentView(v);
+    EditText ed=new EditText(host);
+    InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
+    ReflectionHelpers.setField(k,"mInputConnection",ic);
+    ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
+    final String close="Fermer les variantes";
+    tap(v,"MAT");pause(120);
+    touchTap(v,"=");
+    Assert.assertEquals("=",ed.getText().toString());
+    ed.setText("x");ed.setSelection(1);
+    long t=android.os.SystemClock.uptimeMillis();
+    touchAt(v,"=",MotionEvent.ACTION_DOWN,t);pause(650);
+    Assert.assertNull(find(v,close));pause(160);
+    shot(v,"comparisons103",1176,0);
+    Assert.assertEquals("x",ed.getText().toString());
+    for(String mark:new String[]{"≠","<",">","≤","≥","≈","≡"}) {
+      Assert.assertTrue(mark,clickable(v,mark).isShown());
+    }
+    touchAt(v,"≤",MotionEvent.ACTION_MOVE,t);
+    touchAt(v,"≤",MotionEvent.ACTION_UP,t);pause(60);
+    Assert.assertNull(find(v,close));
+    touchTap(v,"3");
+    Assert.assertEquals("x≤3",ed.getText().toString());
+    t=android.os.SystemClock.uptimeMillis();
+    touchAt(v,"=",MotionEvent.ACTION_DOWN,t);pause(800);
+    touchAt(v,"=",MotionEvent.ACTION_UP,t);pause(60);
+    touchTap(v,"≠");
+    Assert.assertEquals("x≤3≠",ed.getText().toString());
+    variant(v,"=",close);
+    Assert.assertEquals("x≤3≠",ed.getText().toString());
+    ed.setText("");
+    seq(v,"Fraction","x");variant(v,"=",">");
+    seq(v,"1","Numérateur → Dénominateur","x");variant(v,"=","≥");
+    seq(v,"2","Terminer le dénominateur");
+    Assert.assertEquals("(x>1)/(x≥2)",ed.getText().toString());
+    ed.setText("");
+    tap(v,"123");variant(v,"=","<");tap(v,"=");
+    Assert.assertEquals("<=",ed.getText().toString());
+    ed.setText("");seq(v,"MAT+","Algèbre");
+    shot(v,"algebra103",1176,0);
+    seq(v,"=","≠","<",">","≤","≥");variant(v,"=","≈");
+    Assert.assertEquals("=≠<>≤≥≈",ed.getText().toString());
+    ed.setText("");seq(v,"MAT","Outils","Résoudre","Modifier Relation","x");
+    variant(v,"=","≠");seq(v,"0","OK","Résoudre");
+    Assert.assertNotNull(find(v,"S = ℝ ∖ {0}"));
+    Assert.assertEquals("",ed.getText().toString());
   }
   @Test public void punctuation101() throws Exception {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();

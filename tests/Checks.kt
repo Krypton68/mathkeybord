@@ -19,6 +19,10 @@ fun main() {
     check(marks.size==9 && marks.toSet()==setOf(",", "?", "!", ";", ":", "’", "…", "·", "•"))
     check("’" in variantsFor("'"))
     check(variantsFor("2")==listOf("²","₂"))
+    check(variantsFor("=")==listOf("≠","<",">","≤","≥","≈","≡","∈","∉"))
+    check(variantsFor("(")==listOf("{") && variantsFor(")")==listOf("}"))
+    check(mathVariables==listOf("x","y","z","t"))
+    check(matPlus.getValue("Algèbre").flatten().containsAll(listOf("=","≠","<",">","≤","≥","∈","∉","{","}")))
     val examples=mapOf(
         "Deux x au carré moins cinq x plus deux." to "2x²−5x+2",
         "2 X au carré - 5 X + 2" to "2x²−5x+2",
@@ -43,6 +47,17 @@ fun main() {
         "x-sin(x)" to "x−sin(x)",
         "pi sur deux" to "π/2",
         "f de x égal x au carré" to "f(x)=x²",
+        "f de t égal deux t au carré" to "f(t)=2t²",
+        "sinus de té" to "sin(t)",
+        "temps au carré" to "t²",
+        "x différent de zéro" to "x≠0",
+        "x appartient à ouvre l’accolade un virgule deux ferme l’accolade" to "x∈{1,2}",
+        "x n’appartient pas à accolade ouvrante zéro accolade fermante" to "x∉{0}",
+        "n'appartient pas" to "∉",
+        "x ∈ {1,2}" to "x∈{1,2}",
+        "x égal barré deux" to "x≠2",
+        "x inférieur ou égal à quatre" to "x≤4",
+        "x supérieur ou égal à trois" to "x≥3",
         "x au carré plus y au carré égal z au carré" to "x²+y²=z²",
         "alpha plus bêta" to "α+β",
         "Ma formule ici." to "Ma formule ici."
@@ -122,13 +137,71 @@ fun main() {
     check(solveEquation("x²≤0").text=="S = {0}")
     check(solveEquation("−2x>6").text=="S = ]−∞ ; −3[")
     check(solveEquation("x²+1=0").text=="Aucune solution réelle")
+    check(solveEquation("x≠0").text=="S = ℝ ∖ {0}")
+    check(solveEquation("x² != 4").text=="S = ℝ ∖ {−2 ; 2}")
+    check(solveEquation("x²+1≠0").text=="S = ℝ")
+    check(solveEquation("x≠x").text=="S = ∅")
+    check(solveEquation("x<1").text=="S = ]−∞ ; 1[")
+    check(runCatching { solveEquation("1<x≤3") }.isFailure)
     check(linearSystem("2x+y=5","x−y=1").text=="x = 2    y = 1")
     check(transform("x²−9",true).text=="(x + 3) · (x − 3)")
     check(transform("(x+3)²",false).text=="x² + 6x + 9")
     check(exactCalculation("1/3+1/6",false).exact=="1/2")
+    check(exactCalculation("1/3+1/6",false).decimalSign=="=")
+    check(exactCalculation("1/3",false).decimalSign=="≈")
+    check(exactCalculation("sin(30)",true).steps=="sin(30) = 1/2 = 0,5")
+    check(exactInput("sin(30) = 1/2 = 0,5")=="sin(30)")
+    val oldLine="cos(30) = 0,866025403784"
+    val newLine="cos(30) = √3/2 ≈ 0,866025403784"
+    check("cos(30)"+calculationSuffix("cos(30)",true)==newLine)
+    for(s in listOf(oldLine,newLine,"cos(30)","cos(30°)","cos(30)=0.866025403784")) {
+        val answer=exactCalculation(s,true)
+        check(answer.exact=="√3/2" && answer.text=="0,866025403784" && answer.notice=="30° = π/6 rad") { answer }
+    }
+    check(exactCalculation("cos(30°)",false).exact=="√3/2")
+    check(exactCalculation("cos(π/6)",false).exact=="√3/2")
+    check(exactCalculation("cos(π÷6)",false).notice=="30° = π/6 rad")
+    check(exactCalculation("cos(π/6)",true).exact==null)
+    check(exactCalculation("cos(30)",false).exact==null)
+    check(exactCalculation("cos(30,0000000000000001)",true).exact==null)
+    check(exactCalculation("cos(29,999999999)",true).exact==null)
+    check(exactCalculation("cos(0,523598775598)",false).exact==null)
+    check(exactCalculation("cos(30)²+sin(30)²",true).exact=="1")
+    check(exactCalculation("2×cos(30)",true).exact=="√3")
+    check(exactCalculation("cos(60÷2)",true).exact=="√3/2")
+    check(exactCalculation("cos(2π/3)",false).exact=="−1/2")
+    check(exactCalculation("√3/2",true).exact=="√3/2")
+    check(exactCalculation("sin(30) = 1/2",true).exact=="1/2")
+    check(exactCalculation("tan(30)",true).exact=="√3/3")
+    check(exactCalculation("tan(−60)",true).exact=="−√3")
+    check(calculationSuffix("cos(90)",true)==" = 0")
+    check(calculationSuffix("sin(π)",false)==" = 0")
+    check(calculationSuffix("tan(90)",true)==null && calculationSuffix("tan(π÷2)",false)==null)
+    check(calculationSuffix("1÷cos(90)",true)==null)
+    check(calculationSuffix("cos(31)",true)!!.startsWith(" ≈ "))
+    for(degrees in -720..720 step 15) {
+        if(degrees%30!=0 && degrees%45!=0) continue
+        for(op in listOf("sin","cos","tan")) {
+            val angle="$op($degrees)"
+            val radians="$op($degrees×π/180)"
+            if(op=="tan" && kotlin.math.abs(degrees)%180==90) {
+                check(runCatching { exactCalculation(angle,true) }.isFailure)
+                check(runCatching { exactCalculation(radians,false) }.isFailure)
+                continue
+            }
+            val value=checkNotNull(exactCalculation(angle,true).exact) { angle }
+            check(value==exactCalculation(radians,false).exact) { radians }
+            check(kotlin.math.abs(parseFun(value).at(0.0)-parseFun(angle,true).at(0.0))<1e-12) { "$angle = $value" }
+            check(exactInput(angle+calculationSuffix(angle,true))==angle)
+        }
+    }
+    println("Angles usuels en degrés et radians, valeurs exactes et reprise du calcul validés")
     check(primitive(parseFun("x²"))=="x³/3")
     check(toLatex("(x²+1)/√(x)")=="\\frac{x^{2}+1}{\\sqrt{x}}")
     check(toLatex("x²+y²=z²")=="x^{2}+y^{2}=z^{2}")
+    check(toLatex("x≠0")=="x\\neq 0")
+    check(toLatex("x<2")=="x<2" && toLatex("x>2")=="x>2")
+    check(toLatex("x≤2")=="x\\le 2" && toLatex("x>=2")=="x\\ge 2")
     check(toLatex("α/β")=="\\frac{\\alpha }{\\beta }")
     check(runCatching { parseFun("x+y") }.isFailure)
     check(matrix("1 2; 3 4","Déterminant").text=="det A = −2")
@@ -160,6 +233,25 @@ fun main() {
     check(report.any { it.detail.contains("Maximum local") })
     check(study(parseFun("1/x"),-6.8,6.8,2.0).any { it.detail.contains("Verticale") })
     fun fn(text:String,deg:Boolean=false)=graphCurve(graphFormula(text),deg)
+    check(fn("f(t) = 2t² + 3t").at(2.0)==14.0)
+    check(fn("f(T)=T²").derivative().at(2.0)==4.0)
+    for(inX in listOf("tan(x)","arctan(x)","sqrt(x)","sinx","logx","ln(x)","sin²(x)","(x)/(√(x²+1))","2xcos(x)","xx")) {
+        val s=inX.replace('x','t')
+        check(graphVariable(s)=="t" && graphVariable(inX)=="x")
+        for(v in listOf(0.5,1.0,2.1)) check(fn(s).at(v)==fn(inX).at(v)) { s }
+    }
+    for(s in listOf("x+t","f(t)=x²","f(x)=t","3xt","(t)/(x)","ˣ⁄ₜ")) check(runCatching { fn(s) }.isFailure)
+    check(runCatching { complex("t") }.isFailure)
+    check("Maximum local en x = 1, convexe, 3×x²".inVariable("t")=="Maximum local en t = 1, convexe, 3×t²")
+    check(graphSuggestion("(2t²)/(3×)",false)=="(2t²)/(3t)")
+    check(solveEquation("3t=6").text=="t = 2")
+    check(transform("f(t)=t²−5t+6",true).text=="(t − 2) · (t − 3)")
+    check(derivativeAnswer(fn("sint"),false).inVariable("t").text.contains("f′(t) = cos(t)"))
+    check(primitiveAnswer(fn("t²")).inVariable("t").antiderivative=="t³/3")
+    check(toLatex("f(t)=t²")=="f(t)=t^{2}")
+    val timeCurve=fn("sin(t²)")
+    val fallback=integralAnswer(timeCurve,integrate(timeCurve,0.0,1.0),variable="t")
+    check(fallback.antiderivative=="∫[0, t] sin(u²) du") { fallback.text }
     fun limits(text:String,order:Int=0)=variation(fn(text),order,-6.8,6.8,true)
     val inf=Double.POSITIVE_INFINITY
     val inverse=limits("1/x")
@@ -265,15 +357,17 @@ fun main() {
     }
     fun formula(top:String,bottom:String)=FormulaStage.START.text+top+FormulaStage.DENOMINATOR.text+bottom+FormulaStage.END.text
     check(formula(mathToken("cos")+"x)","x²+1")=="(cos(x))/(x²+1)")
-    check(calculationSuffix(formula("cos(0)","2²+1"),false)==" = 0,2")
+    check(calculationSuffix(formula("cos(0)","2²+1"),false)==" = 1/5 = 0,2")
     check(calculationSuffix(formula("3²","√(9)"),false)==" = 3")
-    check(calculationSuffix(formula("sin(30)","cos(0)"),true)==" = 0,5")
+    check(calculationSuffix(formula("sin(30)","cos(0)"),true)==" = 1/2 = 0,5")
     check(calculationSuffix(formula("ln(e)","log(100)"),false)==" = 0,5")
     check(calculationSuffix(formula("1","0"),false)==null)
     check(calculationSuffix(formula("x²","1"),false)==null)
     fun fraction(a:String,b:String)=a.map { fractionKey(FractionPart.TOP,it) }.joinToString("")+"⁄"+b.map { fractionKey(FractionPart.BOTTOM,it) }.joinToString("")
     check(fraction("12","34")=="¹²⁄₃₄")
     check(fraction("x+1","n−2")=="ˣ⁺¹⁄ₙ₋₂")
+    check(fraction("t+1","t−2")=="ᵗ⁺¹⁄ₜ₋₂")
+    check(fn(fraction("t+1","t−2")).at(3.0)==4.0)
     check(calculationSuffix(fraction("3","4"),false)==" = 0,75")
     check(calculationSuffix("¹⁄₂+¹⁄₄",false)==" = 0,75")
     check(calculationSuffix("¹⁄₀",false)==null)
@@ -281,7 +375,7 @@ fun main() {
     check(listOf("sin","3","0",")","=","0",",","5").joinToString("") { mathToken(it) } == "sin(30)=0,5")
     check(mathToken("²")=="²")
     check(calculationSuffix("Test 2³+1",false)==" = 9")
-    check(calculationSuffix("x=sin(30)",true)==" = 0,5")
+    check(calculationSuffix("x=sin(30)",true)==" = 1/2 = 0,5")
     check(calculationSuffix("x²+",false)==null)
     val powers = mapOf("2¹⁰" to "1024", "3²+4²" to "25", "(2+3)³" to "125", "−2²" to "-4", "7⁰" to "1")
     for ((input, expected) in powers) check(Calculator(input,false).result()==expected)
@@ -295,9 +389,11 @@ fun main() {
         check(runCatching { Calculator(bad,true).result() }.isFailure)
     check(catalog.values.all { it.split(" ").none(String::isEmpty) })
     check(matPlus.keys.toList()==listOf("Algèbre","Géométrie","Analyse"))
-    check(matPlus.values.map { it.flatten().size }==listOf(25,15,25))
+    check(matPlus.values.map { it.flatten().size }==listOf(32,15,25))
     for((title,rows) in matPlus) {
-        check(rows.size==4 && rows.all { it.size in 2..7 })
+        val maxKeys=if(title=="Algèbre") 9 else 7
+        check(rows.size==4 && rows.all { it.size in 2..maxKeys })
+        check(rows.last().size<=8)
         check(rows.flatten().distinct()==catalog.getValue(title).split(" "))
     }
     println("Calculs, saisie, graphes, variations et trois onglets MAT+ validés")

@@ -3,7 +3,7 @@ package fr.mathkeyboard
 // Each MAT+ tab fits four rows. The larger symbol search in MAT stays independent.
 private fun symbolRows(vararg lines:String)=lines.map { it.split(" ") }
 internal val matPlus=linkedMapOf(
-    "Algèbre" to symbolRows("√ ∛ ∜ ² ³ ^","≠ ≤ ≥ ≡ ≔ ∝","× ÷ · ∘ ⊕ ⊗","⇒ ⇔ ℕ ℤ ℚ ℝ ℂ"),
+    "Algèbre" to symbolRows("√ ∛ ∜ ² ³ ^ ≔ ∝","= ≠ < > ≤ ≥ ≡","∈ ∉ { } ℕ ℤ ℚ ℝ ℂ","× ÷ · ∘ ⊕ ⊗ ⇒ ⇔"),
     "Géométrie" to symbolRows("∠ ∟ ⊥ ∥","△ □ ○ ⌀","≅ ∼ ∆ πr² 2πr","a²+b²=c² ⁴⁄₃πr³"),
     "Analyse" to symbolRows("∫ ∬ ∭ ∮ ∂ ∇","∑ ∏ lim → Δ ∞","≈ ∼ ± ∓ ∀ ∃","∈ ∉ ℝ ∪ ∩ ⊂ ∅")
 )

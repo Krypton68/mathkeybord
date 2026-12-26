@@ -13,6 +13,8 @@ internal class GraphView(
     context:Context, private val palette:Palette, val curve:Expression,
     val formula:String, val degrees:Boolean
 ):View(context) {
+    val variable=graphVariable(formula)
+    val title="f($variable) = $formula"
     private val density=resources.displayMetrics.density
     private val pen=Paint(Paint.ANTI_ALIAS_FLAG)
     private val path=Path()
@@ -35,7 +37,7 @@ internal class GraphView(
     var markers=emptyList<Pair<Double,Double>>()
     fun tangentLabel():String {
         val (m,b)=tangent(curve,contact)
-        return "T    "+lineFormula(m,b)
+        return "T    "+lineFormula(m,b).inVariable(variable)
     }
     private var downX=0f
     private var downY=0f
@@ -151,7 +153,7 @@ internal class GraphView(
         abs(n)>=1e5 || abs(n)<0.0001 -> scientific.format(n)
         else -> labels.format(n)
     }
-    private fun coordinates(x:Double)="x = ${fmt(x)}     y = ${fmt(curve.at(x))}"
+    private fun coordinates(x:Double)="$variable = ${fmt(x)}     y = ${fmt(curve.at(x))}"
     private fun grid(canvas:Canvas) {
         val d=density
         val sx=step(43*d*xUnit/scale)

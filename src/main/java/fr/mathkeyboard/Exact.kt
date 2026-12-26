@@ -1,6 +1,8 @@
 package fr.mathkeyboard
 
 import java.math.BigInteger
+import java.math.BigDecimal
+import java.math.MathContext
 import kotlin.math.*
 
 // Rational coefficients in ascending order, for school algebra and calculus.
@@ -8,6 +10,143 @@ import kotlin.math.*
 internal typealias Coefficients=List<Ratio>
 private val zero=Ratio.int(0)
 private val one=Ratio.int(1)
+
+// Exact numeric calculations use a rational coefficient times 1, √2, √3,
+// √6 or π. An unsupported combination stays approximate. Never try to infer
+// an angle from a nearby floating point value.
+private data class ExactTerm(val scale:Ratio, val root:Int=1, val pi:Boolean=false) {
+    val rational get()=root==1 && !pi
+    val isZero get()=scale.n.signum()==0
+    fun signed(negative:Boolean)=if(negative) copy(scale=-scale) else this
+    fun product(other:ExactTerm,divide:Boolean):ExactTerm? {
+        if(divide) check(!other.isZero) { "Division par zéro." }
+        if(isZero || other.isZero) return ExactTerm(zero)
+        // Keep at most one factor of π. Division by π can cancel an existing π.
+        if(other.pi && divide!=pi) return null
+        if(pi && other.root!=1 || other.pi && root!=1) return null
+        val common=BigInteger.valueOf(root.toLong()).gcd(BigInteger.valueOf(other.root.toLong())).toInt()
+        val c=if(divide) scale/other.scale/Ratio.int(other.root/common) else scale*other.scale*Ratio.int(common)
+        return ExactTerm(c,root/common*(other.root/common),pi!=other.pi)
+    }
+    fun power(k:Int):ExactTerm? {
+        if(pi || k !in -64..64) return null
+        if(isZero && k<0) error("Division par zéro.")
+        return ExactTerm(scale.power(k)*Ratio.int(root).power(Math.floorDiv(k,2)),if(k%2==0) 1 else root)
+    }
+    fun squareRoot():ExactTerm? {
+        if(!rational || scale.n.signum()<0) return null
+        val n=scale.n*scale.d
+        for(r in listOf(1,2,3,6)) {
+            val base=BigInteger.valueOf(r.toLong())
+            val m=integerRoot(n/base)
+            if(m*m*base==n) return ExactTerm(Ratio.of(m,scale.d),r)
+        }
+        return null
+    }
+    fun text():String {
+        if(isZero || rational) return scale.toString()
+        val n=scale.n.abs()
+        return (if(scale.n.signum()<0) "−" else "")+(if(n==BigInteger.ONE) "" else n.toString())+
+            (if(pi) "π" else "√$root")+(if(scale.d==BigInteger.ONE) "" else "/${scale.d}")
+    }
+}
+
+private val half=Ratio.of(BigInteger.ONE,BigInteger.valueOf(2))
+private fun sine(degrees:Int):ExactTerm? {
+    val n=degrees%360
+    val a=n%180
+    val value=when(min(a,180-a)) {
+        0 -> ExactTerm(zero)
+        30 -> ExactTerm(half)
+        45 -> ExactTerm(half,2)
+        60 -> ExactTerm(half,3)
+        90 -> ExactTerm(one)
+        else -> return null
+    }
+    return value.signed(n>=180)
+}
+
+private fun ExactTerm.degrees(deg:Boolean):Ratio?=when {
+    isZero -> zero
+    deg && rational -> scale
+    !deg && pi -> scale*Ratio.int(180)
+    else -> null
+}
+
+private fun Expression.term():ExactTerm? {
+    if(op=="#") return ExactTerm(literal?.let { Ratio.decimal(BigDecimal(it)) } ?: Ratio.decimal(number))
+    if(op=="π") return ExactTerm(one,pi=true)
+    val a=left?.term() ?: return null
+    when(op) {
+        "neg" -> return a.signed(true)
+        "√" -> return a.squareRoot()
+        "sin","cos","tan" -> {
+            val angle=a.degrees(deg) ?: return null
+            if(angle.d!=BigInteger.ONE) return null
+            val n=angle.n.mod(BigInteger.valueOf(360)).toInt()
+            val sin=sine(n) ?: return null
+            val cos=sine(n+90) ?: return null
+            if(op=="tan") check(!cos.isZero) { "Tangente non définie pour cet angle." }
+            return when(op) { "sin"->sin; "cos"->cos; else->sin.product(cos,true) }
+        }
+    }
+    val b=right?.term() ?: return null
+    return when(op) {
+        "+","−" -> when {
+            a.isZero -> b.signed(op=="−")
+            b.isZero -> a
+            a.root==b.root && a.pi==b.pi -> a.copy(scale=if(op=="+") a.scale+b.scale else a.scale-b.scale)
+            else -> null
+        }
+        "×","/" -> a.product(b,op=="/")
+        "^" -> if(b.rational && b.scale.d==BigInteger.ONE && b.scale.n.bitLength()<8) a.power(b.scale.n.toInt()) else null
+        else -> null
+    }
+}
+
+internal data class NumericResult(val decimal:String,val exact:String?,val angle:String?,val decimalSign:String)
+internal fun Expression.numericResult():NumericResult {
+    require(fixed) { "Entre un calcul numérique." }
+    val v=at(0.0)
+    require(v.isFinite()) { "Calcul non défini." }
+    val term=try { term() } catch (_:IllegalArgumentException) { null }
+    val precision=MathContext(12)
+    val number=if(term==null) BigDecimal.valueOf(v).round(precision) else {
+        val coefficient=BigDecimal(term.scale.n).divide(BigDecimal(term.scale.d),MathContext.DECIMAL128)
+        val factor=if(term.pi) PI else sqrt(term.root.toDouble())
+        coefficient.multiply(BigDecimal.valueOf(factor),precision)
+    }
+    val decimal=number.stripTrailingZeros().toString().replace('.',',')
+    val angle=if(term!=null && op in listOf("sin","cos","tan")) {
+        left?.term()?.degrees(deg)?.let { degrees ->
+            val radians=ExactTerm(degrees/Ratio.int(180),pi=true)
+            "$degrees° = ${radians.text()} rad"
+        }
+    } else null
+    // Test the displayed decimal against the reduced fraction, not a floating point tolerance.
+    val equal=term!=null && (term.rational || term.isZero) &&
+        (number*BigDecimal(term.scale.d)).compareTo(BigDecimal(term.scale.n))==0
+    return NumericResult(decimal,term?.text(),angle,if(equal) "=" else "≈")
+}
+
+// MAT appends its answer to the host field. Reopen the original expression,
+// including lines written by older versions which only appended a decimal.
+private const val decimalPattern="""[+−-]?\d+(?:[.,]\d+)?(?:E[+−-]?\d+)?"""
+private val resultSuffix=Regex("""\s*[=≈]\s*(?:$decimalPattern|[+−-]?\d*(?:√[236]|π))(?:/\d+)?(?:\s*[=≈]\s*$decimalPattern)?$""")
+internal fun exactInput(raw:String):String {
+    val line=raw.substringAfterLast('\n').trim()
+    return resultSuffix.replace(line,"").trim().ifEmpty { line }
+}
+internal fun exactCalculation(input:String,deg:Boolean):Answer {
+    val f=parseFun(exactInput(input),deg)
+    val r=f.numericResult()
+    val decimal=r.decimal.replace('-','−')
+    val exact=r.exact ?: if(f.trig) null else f.pretty()
+    val detail=if(exact==null || exact==f.pretty()) f.pretty() else f.pretty()+" = "+exact
+    val steps=if(exact==decimal) detail else "$detail ${r.decimalSign} $decimal"
+    val note=r.angle ?: if(f.trig && exact==null) "Valeur approchée · forme exacte non simplifiée" else null
+    return Answer(decimal,steps,exact,notice=note,decimalSign=r.decimalSign)
+}
 private fun Coefficients.clean()=take(indexOfLast { it.n.signum()!=0 }.coerceAtLeast(0)+1)
 private fun Coefficients.product(b:Coefficients):Coefficients? {
     if(lastIndex+b.lastIndex>16) return null

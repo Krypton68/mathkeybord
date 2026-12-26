@@ -5,6 +5,19 @@ Clavier scientifique pour Android, destiné aux étudiants, enseignants et passi
 ## Objectif
 Écrire des expressions scientifiques directement dans les applications de messagerie et de prise de notes.
 
+## Installer MathKeyboard sur Android
+
+**[Télécharger MathKeyboard 1.0.6 pour Android](https://github.com/Krypton68/mathkeybord/releases/download/v1.0.6/MathKeyboard-1.0.6.apk)** · [Toutes les versions](https://github.com/Krypton68/mathkeybord/releases)
+
+1. Ouvrez le fichier **MathKeyboard-1.0.6.apk** sur un téléphone équipé d’Android 7.0 ou ultérieur.
+2. Choisissez **Mettre à jour** si le clavier est déjà installé. Pour une première installation, touchez **Installer**, ouvrez MathKeyboard et suivez les étapes pour activer puis sélectionner le clavier.
+3. Dans **MAT**, passez en **DEG** et essayez **cos(30)** puis **Calculer**. Le clavier affiche **√3/2 ≈ 0,866025403784**.
+
+La version 1.0.6 ajoute aussi la variable de temps **t**, les comparaisons et les signes **∈ ∉ { }**. [Consulter le guide d’utilisation et de compilation](docs/GUIDE.md).
+
+<details>
+<summary>Présentation initiale du projet, avant la première publication</summary>
+
 ## Fonctionnalités prévues
 - Clavier AZERTY français.
 - Mode MAT : symboles mathématiques courants (π, √, ∞, ≤, ≥).
@@ -15,7 +28,10 @@ Clavier scientifique pour Android, destiné aux étudiants, enseignants et passi
 
 **État :** projet en préparation. Aucun APK ni code source n'a encore été publié dans ce dépôt. Les fonctionnalités ci-dessus décrivent les objectifs, pas une version testée.
 
+</details>
+
 ## Documentation
+- [Guide actuel de MathKeyboard](docs/GUIDE.md)
 - [Installation Android](docs/INSTALLATION.md)
 - [Contribution](CONTRIBUTING.md)
 - [Confidentialité](docs/PRIVACY.md)

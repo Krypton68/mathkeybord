@@ -1,7 +1,6 @@
 package fr.mathkeyboard
 
 import kotlin.math.*
-import java.math.*
 
 const val superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 
@@ -10,8 +9,10 @@ fun interface Curve {
     fun at(x:Double):Double
 }
 
+private val shortRoot=Regex("""√([0-9]+(?:[.,][0-9]+)?)""")
 class Calculator(input: String, private val degrees: Boolean, private val typeset:Boolean=false) {
-    private val source = input.replace(',', '.').replace('-', '−').replace('*', '×').replace('·','×').replace('⋅','×')
+    private val source = shortRoot.replace(input) { "√("+it.groupValues[1]+")" }
+        .replace(',', '.').replace('-', '−').replace('*', '×').replace('·','×').replace('⋅','×')
     private var pos = 0
     private var variable = false
     private fun take(token: String): Boolean {
@@ -19,11 +20,7 @@ class Calculator(input: String, private val degrees: Boolean, private val typese
         pos += token.length
         return true
     }
-    fun result(): String {
-        val n=parse(false).at(0.0)
-        require(n.isFinite())
-        return BigDecimal.valueOf(n).round(MathContext(12)).stripTrailingZeros().toString().replace('.', ',')
-    }
+    fun result():String = parse(false).numericResult().decimal
     fun parse(allowX:Boolean):Expression {
         require(source.length in 1..160)
         pos=0
@@ -49,7 +46,8 @@ class Calculator(input: String, private val degrees: Boolean, private val typese
             val left=n
             n=when {
                 take("÷") || take("/") -> Expression("/",left,factor())
-                take("×") || (variable && pos<source.length && (source[pos] in "xπe(√sctla" || typeset && source[pos].isLetter())) -> Expression("×",left,factor())
+                take("×") || pos<source.length && source[pos] in "π√" ||
+                    (variable && pos<source.length && (source[pos] in "xe(sctla" || typeset && source[pos].isLetter())) -> Expression("×",left,factor())
                 else -> return n
             }
         }
@@ -78,18 +76,20 @@ class Calculator(input: String, private val degrees: Boolean, private val typese
         val start=pos
         while (pos < source.length && source[pos] in "0123456789.") pos++
         if(pos>start) {
-            val constant=source.substring(start,pos).toDouble()
+            val literal=source.substring(start,pos)
+            val constant=literal.toDouble()
             require(constant.isFinite())
-            return num(constant)
+            return Expression("#",number=constant,literal=literal)
         }
         while(pos<source.length && source[pos] in "abcdefghijklmnopqrstuvwxyz√") pos++
         val name=source.substring(start,pos)
         require(take("("))
         val f=sum()
+        val explicitDegrees=name in listOf("sin","cos","tan") && take("°")
         require(take(")"))
         return when(name) {
             "" -> f
-            "sin","cos","tan","arctan" -> Expression(name,f,deg=degrees)
+            "sin","cos","tan","arctan" -> Expression(name,f,deg=degrees || explicitDegrees)
             "ln","log","lnabs" -> Expression(name,f)
             "√","sqrt" -> Expression("√",f)
             else -> throw IllegalArgumentException("Fonction inconnue")
@@ -97,20 +97,38 @@ class Calculator(input: String, private val degrees: Boolean, private val typese
     }
 }
 
-private val shortFn=Regex("""(sin|cos|tan|ln|log|√)x([⁰¹²³⁴⁵⁶⁷⁸⁹]*)""")
+private val shortFn=Regex("""(sin|cos|tan|ln|log|√)([xt][⁰¹²³⁴⁵⁶⁷⁸⁹]*)""")
 private val absoluteLog=Regex("""ln\|([^|]+)\|""")
-private val trigPower=Regex("""(sin|cos|tan)([²³])\(x\)""")
+private val trigPower=Regex("""(sin|cos|tan)([²³])\(([xt])\)""")
+// The single-variable engine uses x internally. Keep the original symbol for
+// display, and never turn the t of tan, arctan or sqrt into a variable.
+private val timeToken=Regex("""(?<!sqr)t(?!an)""")
+internal fun graphVariable(formula:String):String {
+    val input=normalizeFractions(formula.lowercase())
+    if(!timeToken.containsMatchIn(input)) return "x"
+    require('x' !in input) { "Choisis une seule variable, x ou t." }
+    return "t"
+}
+
+// Explanations can contain prose (e.g. « maximum », « convexe ») as well as formulas.
+private val mathX=Regex("""(?<![\p{Ll}\p{Lu}])x(?![\p{Ll}\p{Lu}])""")
+internal fun String.inVariable(variable:String)=if(variable=="x") this else mathX.replace(this,variable)
+
 fun graphFormula(raw:String):String {
     val line=raw.substringAfterLast('\n').trim()
     require(line.length in 1..160)
     val input=line.filterNot { it.isWhitespace() }.lowercase().replace("log₁₀","log")
-    val name=input.removePrefix("f(x)=").removePrefix("y=")
-    val expanded=shortFn.replace(absoluteLog.replace(name) { "lnabs("+it.groupValues[1]+")" }) { it.groupValues[1]+"(x"+it.groupValues[2]+")" }
-    return trigPower.replace(expanded) { it.groupValues[1]+"(x)"+it.groupValues[2] }
+    graphVariable(input) // Also validate the variable declared on the left of the equals sign.
+    val name=input.removePrefix("f(x)=").removePrefix("f(t)=").removePrefix("y=")
+    val expanded=shortFn.replace(absoluteLog.replace(name) { "lnabs("+it.groupValues[1]+")" }) { it.groupValues[1]+"("+it.groupValues[2]+")" }
+    return trigPower.replace(expanded) { it.groupValues[1]+"("+it.groupValues[3]+")"+it.groupValues[2] }
 }
 
-fun graphCurve(formula:String,degrees:Boolean) =
-    Calculator(normalizeFractions(formula),degrees).parse(true)
+fun graphCurve(formula:String,degrees:Boolean):Expression {
+    val input=normalizeFractions(formula)
+    val canonical=if(graphVariable(input)=="t") timeToken.replace(input,"x") else input
+    return Calculator(canonical,degrees).parse(true)
+}
 
 // Only suggest a letter after a coefficient with a missing right operand.
 // In particular, keep valid products such as 3×x or 3×(x+1) intact.
@@ -118,7 +136,7 @@ private val incompleteProduct=Regex("""(?<=[0-9])×(?=[)]|$)""")
 
 fun graphSuggestion(raw:String,degrees:Boolean):String? {
     val formula=try { graphFormula(raw) } catch (_:IllegalArgumentException) { return null }
-    val candidate=incompleteProduct.replace(formula,"x")
+    val candidate=incompleteProduct.replace(formula,graphVariable(formula))
     if(candidate==formula) return null
     return try {
         graphCurve(candidate,degrees)
@@ -132,7 +150,14 @@ fun calculationSuffix(before:String, degrees:Boolean):String? {
     val input=before.takeLastWhile { !it.isWhitespace() && it !in "=:;" }
     if (input.length !in 1..160) return null
     return try {
-        " = " + Calculator(normalizeFractions(input),degrees).result()
+        val f=Calculator(normalizeFractions(input),degrees).parse(false)
+        val answer=f.numericResult()
+        when {
+            !f.trig -> " = "+answer.decimal
+            answer.exact==null -> " ≈ "+answer.decimal
+            answer.exact.any { it in "√/π" } -> " = ${answer.exact} ${answer.decimalSign} ${answer.decimal}"
+            else -> " = "+answer.exact
+        }
     } catch (_:IllegalArgumentException) {
         null
     } catch (_:IllegalStateException) {
@@ -142,9 +167,9 @@ fun calculationSuffix(before:String, degrees:Boolean):String? {
 
 enum class FractionPart { NONE, TOP, BOTTOM }
 
-private const val plain = "0123456789+−()xn"
-private const val upper = superscripts + "⁺⁻⁽⁾ˣⁿ"
-private const val lower = "₀₁₂₃₄₅₆₇₈₉₊₋₍₎ₓₙ"
+private const val plain = "0123456789+−()xnt"
+private const val upper = superscripts + "⁺⁻⁽⁾ˣⁿᵗ"
+private const val lower = "₀₁₂₃₄₅₆₇₈₉₊₋₍₎ₓₙₜ"
 
 fun fractionKey(part: FractionPart, key: Char): String {
     val index = plain.indexOf(key)
@@ -170,4 +195,5 @@ enum class FormulaStage(val text:String) {
     START("("), DENOMINATOR(")/("), END(")")
 }
 
+internal val mathVariables=listOf("x","y","z","t")
 val mathRows = listOf("sin cos tan ln log √","7 8 9 ( ) π e","4 5 6 × ÷ % ^","1 2 3 + − =","0 , .")

@@ -208,15 +208,15 @@ internal class Lab(
                 })
             val keys=if(alpha) listOf("azertyuiop","qsdfghjklm","wxcvbn","0123456789","( ) + − = ; , .").map {
                 if(it.contains(" ")) it.split(' ') else it.map { ch -> if(shift==ShiftState.LOWER) ch.toString() else ch.uppercase() }
-            } else listOf("sin cos tan ln log √ π e","7 8 9 ( ) x y i","4 5 6 × / ² ³ ^","1 2 3 + − = < >","0 , . ; ≥ ≤ espace").map { it.split(" ") }
+            } else listOf("sin cos tan ln log √ π e","7 8 9 ( ) x y t i","4 5 6 × / ² ³ ^","1 2 3 + − = < >","0 , . ; ≥ ≤ espace").map { it.split(" ") }
             for((i,line) in keys.withIndex()) {
                 val row=newRow(panel)
                 if(alpha && i==2) row.addShiftKey(c,shift,1f,h<39) { shift=it;pad() }
                 for(k in line) {
-                    val key=row.addButton(btn(k,if(k in listOf("x","y","=","+","−","×","/","√","²","³")) TOOL else LETTER,if(k=="espace") 1.8f else 1f) {
+                    val key=row.addButton(btn(k,if(k in listOf("x","y","t","=","+","−","×","/","√","²","³")) TOOL else LETTER,if(k=="espace") 1.8f else 1f) {
                         type(if(k=="espace") " " else if(alpha) k else mathToken(k))
                     })
-                    if(alpha) panel.bind(key,k,c,::type)
+                    if(alpha || k=="=" || k=="(" || k==")") panel.bind(key,k,c,::type)
                 }
                 if(alpha && i==2) row.addButton(btn("␣") { type(" ") })
             }
@@ -251,17 +251,19 @@ internal class Lab(
         show()
     }
     private fun result(name:String,a:Answer,back:Click,stats:Stats?=null) {
-        var exact=false
+        val numeric=name=="Exact / décimal"
+        var exact=numeric && a.exact!=null
         var detail=false
         fun show() {
             val s=if(exact) a.exact!! else a.text
             page(name,back) {
                 if(stats!=null) addView(DataChart(ime,c,stats),-1,px(205))
                 if(name=="Tableau de valeurs") valueTable(s) else card(s,true)
+                if(numeric && exact && s!=a.text) note("${a.decimalSign} ${a.text}")
                 a.notice?.let { note(it,c.math) }
                 buttons(btn("Copier",TOOL) { copy(s) },btn("Insérer",PRIMARY) { insert(s) })
                 a.antiderivative?.let { primitive ->
-                    buttons(btn("Copier F(x)",TOOL) { copy(primitive) },btn("Insérer F(x)",TOOL) { insert(primitive) })
+                    buttons(btn("Copier F(${a.variable})",TOOL) { copy(primitive) },btn("Insérer F(${a.variable})",TOOL) { insert(primitive) })
                 }
                 if(a.exact!=null && a.exact!=a.text) buttons(btn(if(exact) "Décimal" else "Forme exacte",FUNCTION) { exact=!exact;show() })
                 if(a.steps.isNotEmpty()) buttons(btn(if(detail) "Masquer les étapes" else "Voir les étapes",FUNCTION) { detail=!detail;show() })
@@ -296,10 +298,10 @@ internal class Lab(
         val mathHint="Touche le champ pour modifier la formule. Mode "+if(deg) "DEG." else "RAD."
         fun again()=launch(name)
         when(name) {
-            "Résoudre" -> form(name,listOf("Relation" to current("x²−5x+6=0")),"Équation ou inéquation polynomiale en x. Solutions réelles.",action="Résoudre") { solveEquation(it[0]) }
+            "Résoudre" -> form(name,listOf("Relation" to current("x²−5x+6=0")),"Équation ou inéquation polynomiale en x ou t. Solutions réelles.",action="Résoudre") { solveEquation(it[0]) }
             "Système" -> form(name,listOf("Équation 1" to "2x+y=5","Équation 2" to "x−y=1"),"Deux équations linéaires en x et y.") { linearSystem(it[0],it[1]) }
             "Factoriser","Développer" -> form(name,listOf("Polynôme" to current(if(name=="Factoriser") "2x²−5x+2" else "(x+3)²")),
-                "Utilise la lettre x. Tu peux aussi écrire f(x) = … ou terminer par = 0.",action=name) { transform(it[0],name=="Factoriser") }
+                "Utilise x ou t. Tu peux aussi écrire f(t) = … ou terminer par = 0.",action=name) { transform(it[0],name=="Factoriser") }
             "Complexes" -> form(name,listOf("Expression" to current("(2+3i)/(1−i)")),"Utilise i et les opérations +, −, ×, / et les puissances entières.") { complex(it[0]) }
             "Matrices" -> choice(name,listOf("Déterminant","Inverse","A × B")) { op->
                 val fields=mutableListOf("Matrice A" to "1 2; 3 4")
@@ -307,12 +309,14 @@ internal class Lab(
                 form(op,fields,"Sépare les nombres par des espaces et les lignes par un point-virgule.",::again) { matrix(it[0],op,it.getOrNull(1).orEmpty()) }
             }
             "Dériver" -> form(name,listOf("f(x)" to current("sin(x)")),mathHint+" log = base 10, ln = base e.",action="Dériver") {
-                derivativeAnswer(parseFun(it[0],deg),deg)
+                derivativeAnswer(parseFun(it[0],deg),deg).inVariable(graphVariable(it[0]))
             }
-            "Primitive" -> form(name,listOf("f(x)" to current("3x²+2x")),mathHint) { primitiveAnswer(parseFun(it[0],deg),deg) }
+            "Primitive" -> form(name,listOf("f(x)" to current("3x²+2x")),mathHint) {
+                primitiveAnswer(parseFun(it[0],deg),deg).inVariable(graphVariable(it[0]))
+            }
             "Intégrale" -> form(name,listOf("f(x)" to current("x²"),"Borne a" to "0","Borne b" to "2"),mathHint) {
                 val f=parseFun(it[0],deg)
-                integralResult(f,it[1],it[2])
+                integralResult(f,it[1],it[2],variable=graphVariable(it[0]))
             }
             "Étudier" -> {
                 val s=current("x³−3x")
@@ -322,7 +326,10 @@ internal class Lab(
                     plotFormula(f,true)
                 }
             }
-            "Exact / décimal" -> form(name,listOf("Calcul" to current("1/3+1/6")),mathHint) { exactCalculation(it[0],deg) }
+            "Exact / décimal" -> {
+                val input=exactInput(source()).ifBlank { "1/3+1/6" }
+                form(name,listOf("Calcul" to input),mathHint) { exactCalculation(it[0],deg) }
+            }
             "LaTeX" -> form(name,listOf("Expression" to current("(x²+1)/√(x)")),"Formule de MAT, avec ou sans signe égal.",action="Convertir") { Answer(toLatex(it[0])) }
             "Copier la formule" -> copy(source())
             "Annuler","Rétablir" -> {
@@ -360,7 +367,7 @@ internal class Lab(
     }
 
 
-    private fun integralResult(f:Expression,low:String,high:String,plot:GraphView?=null):Answer {
+    private fun integralResult(f:Expression,low:String,high:String,plot:GraphView?=null,variable:String=plot?.variable ?: "x"):Answer {
         val a=boundNumber(low,deg)
         val b=boundNumber(high,deg)
         require(a<b) { "Choisis une borne gauche inférieure à la borne droite." }
@@ -368,11 +375,11 @@ internal class Lab(
             val p=antiderivative(f,deg) ?: throw e
             plot?.area=null
             return Answer("F(x) = ${p.formula} + C",p.rule,antiderivative=p.formula,
-                notice="Intégrale non calculée. "+e.message.orEmpty())
+                notice="Intégrale non calculée. "+e.message.orEmpty()).inVariable(variable)
         }
         plot?.area=region
         plot?.invalidate()
-        return integralAnswer(f,region,plot!=null,deg)
+        return integralAnswer(f,region,plot!=null,deg,variable)
     }
     private fun history() {
         val active=prefs.getBoolean("history",false)
@@ -414,13 +421,17 @@ internal class Lab(
         }
     }
     private fun symbols(query:String) {
-        val names=mutableMapOf("√" to "racine carrée", "∛" to "racine cubique","∞" to "infini","∫" to "intégrale","∬" to "intégrale double","∑" to "somme","∏" to "produit","∂" to "dérivée partielle","∇" to "gradient nabla","≠" to "différent","≈" to "environ","≤" to "inférieur ou égal","≥" to "supérieur ou égal","∈" to "appartient","∪" to "union","∩" to "intersection","∀" to "pour tout","∃" to "il existe","⊥" to "perpendiculaire","°" to "degré","∅" to "vide","→" to "flèche","±" to "plus ou moins","Ω" to "ohm","ℝ" to "réels","ℕ" to "naturels","ℤ" to "entiers","ℂ" to "complexes","π" to "pi")
+        val names=mutableMapOf("√" to "racine carrée", "∛" to "racine cubique","∞" to "infini","∫" to "intégrale","∬" to "intégrale double","∑" to "somme","∏" to "produit","∂" to "dérivée partielle","∇" to "gradient nabla","≠" to "différent","≈" to "environ","≤" to "inférieur ou égal","≥" to "supérieur ou égal","∪" to "union","∩" to "intersection","∀" to "pour tout","∃" to "il existe","⊥" to "perpendiculaire","°" to "degré","∅" to "vide","→" to "flèche","±" to "plus ou moins","Ω" to "ohm","ℝ" to "réels","ℕ" to "naturels","ℤ" to "entiers","ℂ" to "complexes","π" to "pi")
+        names["∈"]="appartient à"
+        names["∉"]="n'appartient pas à"
+        names["{"]="accolade ouvrante"
+        names["}"]="accolade fermante"
         val greek="alpha bêta gamma delta epsilon zêta êta thêta iota kappa lambda mu nu xi omicron pi rhô sigma tau upsilon phi khi psi oméga".split(" ")
         "αβγδεζηθικλμνξοπρστυφχψω".forEachIndexed { i,ch ->
             for(s in listOf(ch.toString(),ch.uppercase())) names[s]=names[s].orEmpty()+" "+greek[i]
         }
         fun fold(s:String)=Normalizer.normalize(s.lowercase(),Normalizer.Form.NFD).replace(Regex("\\p{M}+"),"").trim()
-        val q=fold(query)
+        val q=fold(query).replace('’','\'')
         val results=linkedSetOf<String>()
         names.filter { fold(it.value).contains(q) }.keys.forEach { results.add(it) }
         for((section,list) in catalog) for(s in list.split(" ")) if(fold("$section $s").contains(q)) results.add(s)
@@ -515,12 +526,14 @@ internal class Lab(
     fun report(plot:GraphView) {
         safe {
             val (lo,hi)=plot.visibleX()
-            val sections=study(plot.curve,lo,hi,plot.contact)
+            val sections=study(plot.curve,lo,hi,plot.contact).map {
+                Section(it.title.inVariable(plot.variable),it.detail.inVariable(plot.variable))
+            }
             page("Étudier",close) {
-                card("f(x) = "+plot.formula,true)
+                card(plot.title,true)
                 note("Valeurs approchées · les intervalles ouverts excluent leurs bornes.")
                 buttons(btn("Copier l’étude",TOOL) {
-                    copy("f(x) = "+plot.formula+"\n\n"+sections.joinToString("\n\n") { it.title+"\n"+it.detail })
+                    copy(plot.title+"\n\n"+sections.joinToString("\n\n") { it.title+"\n"+it.detail })
                 },btn("Tangente",FUNCTION) { plot.showTangent=true;plot.invalidate();close() })
                 sections.forEach { title(it.title);card(it.detail) }
             }
@@ -541,7 +554,7 @@ internal class Lab(
                     val start=readNumber(it[0]);val step=readNumber(it[1]);val n=it[2].toInt()
                     require(n in 1..60 && step!=0.0)
                     val plots=plot.plots
-                    Answer("x"+plots.indices.joinToString("") { "\t${"fgh"[it]}(x)" }+"\n"+(0 until n).joinToString("\n") { k->
+                    Answer(plot.variable+plots.indices.joinToString("") { "\t${"fgh"[it]}(${plot.variable})" }+"\n"+(0 until n).joinToString("\n") { k->
                         val x=start+k*step
                         fmt(x)+plots.joinToString("") { p-> "\t"+fmt(p.second.at(x)) }
                     })
@@ -549,9 +562,10 @@ internal class Lab(
             })
             buttons(btn("+ Courbe",PRIMARY) {
                 require(plot.others.size<2) { "Trois courbes maximum. Retire une courbe pour en changer." }
-                edit("Autre fonction","x",false,::back) {
+                edit("Autre fonction",plot.variable,false,::back) {
                     val formula=graphFormula(it)
                     val other=graphCurve(formula,deg)
+                    require(other.fixed || graphVariable(formula)==plot.variable) { "Utilise ${plot.variable} pour les courbes de ce graphe." }
                     plot.others.add(formula to other); plot.markers=emptyList();finish()
                 }
             },btn("Intersections",FUNCTION) {
@@ -577,7 +591,7 @@ internal class Lab(
             })
             note("Active Tangente puis touche la courbe f pour déplacer le point de contact.")
             plot.plots.forEachIndexed { i,p->
-                note("${"fgh"[i]}(x) = ${p.first}",plot.inks[i])
+                note("${"fgh"[i]}(${plot.variable}) = ${p.first}",plot.inks[i])
                 if(i>0) buttons(btn("Retirer ${"fgh"[i]}",ACTION) { plot.others.removeAt(i-1);plot.markers=emptyList();back() })
             }
             title("Exemples pour f")

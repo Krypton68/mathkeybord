@@ -1,10 +1,42 @@
-# MathKeyboard 1.0.2 · Guide d’utilisation et de compilation
+# MathKeyboard 1.0.6 · Guide d’utilisation et de compilation
 
 ## Installation et mise à jour
 
-Sur Android 7.0 ou ultérieur, ouvrez **MathKeyboard-1.0.2.apk** et choisissez **Mettre à jour** si le clavier est déjà installé. Le numéro interne Android passe de 30 à 31. Le certificat de signature est identique à celui de la version 1.0.1.
+Sur Android 7.0 ou ultérieur, ouvrez **MathKeyboard-1.0.6.apk** et choisissez **Mettre à jour** si le clavier est déjà installé. Le numéro interne Android passe de 34 à 35. Le certificat de signature est identique à celui de la version 1.0.5.
 
 Lors de la première installation, ouvrez MathKeyboard, activez le clavier dans les paramètres, revenez à l’application et sélectionnez-le. Testez le champ de saisie. Le bouton globe permet de revenir au clavier précédent.
+
+## Valeurs exactes des angles usuels (version 1.0.6)
+
+Dans **MAT**, si la première touche affiche **RAD**, touchez-la pour passer en **DEG**. Tapez **cos**, **3**, **0**, **)**, puis **Calculer**. Le clavier complète la ligne avec **cos(30) = √3/2 ≈ 0,866025403784**.
+
+**30° = π/6 radians** désigne l’angle. Son cosinus vaut **√3/2**. En mode **RAD**, essayez **cos(π÷6)** pour retrouver la même valeur. La notation **cos(30°)** force les degrés pour cet angle.
+
+Après le calcul, ouvrez **Outils → Exact / décimal → Calculer**. Le champ reprend la formule d’origine, y compris si l’ancienne version avait déjà ajouté la valeur décimale. **Copier** et **Insérer** utilisent la valeur affichée en grand. Touchez **Décimal** pour choisir sa valeur approchée ou **Forme exacte** pour revenir à la fraction.
+
+Les fonctions **sin**, **cos** et **tan** reconnaissent les multiples de 30° ou 45° et leurs équivalents en radians écrits avec π. Par exemple, **sin(30°) = 1/2**, **cos(45°) = √2/2** et **tan(30°) = √3/3**. La tangente est indéfinie à 90° et à ses équivalents modulo 180°. Les autres angles restent en général approchés. Une valeur décimale seule ne permet pas de retrouver avec certitude l’angle d’origine.
+
+## La variable de temps t (version 1.0.5)
+
+Dans **MAT**, touchez **t** juste à droite de **z** pour écrire le temps. La touche reste disponible dans les deux parties de **Fraction**. Pour une fraction compacte, **³⁄₄** propose **ᵗ** au numérateur et **ₜ** au dénominateur.
+
+Essayez **t²−2**, puis **Graphe → Tableau de variation**. Les onglets **f′(t)** et **f″(t)** donnent **2t** et **2**. Utilisez une seule variable par graphe, **t** ou **x**. Vous pouvez aussi saisir directement **f(t)=sin(t)** ou dicter « sinus de té » en mode Maths.
+
+## Ensembles et accolades (version 1.0.4)
+
+Dans **MAT+ → Algèbre**, la troisième rangée réunit **∈**, **∉**, **{**, **}** et les ensembles **ℕ ℤ ℚ ℝ ℂ**. Touchez chaque signe pour l’insérer au curseur.
+
+Dans **MAT**, maintenez **=** pour choisir **∈** (« appartient à ») ou **∉** (« n’appartient pas à »). Maintenez **(** pour choisir **{** et **)** pour choisir **}**. Les appuis courts conservent les caractères habituels. Vous pouvez écrire par exemple **x ∈ {1, 2}** ou **x ∉ {0}**.
+
+En dictée mathématique, dites « x n’appartient pas à accolade ouvrante zéro accolade fermante » pour écrire **x∉{0}**. Ces signes servent à la saisie des ensembles. L’outil **Résoudre** reste réservé aux équations et inéquations polynomiales.
+
+## Signes de comparaison
+
+Touchez **=** pour écrire un signe égal. Maintenez cette touche pendant **0,75 seconde** pour afficher **≠ < > ≤ ≥ ≈ ≡ ∈ ∉**. Glissez le doigt sur le signe voulu et relâchez, ou levez le doigt puis touchez le signe. **✕** ferme le menu sans insérer de caractère.
+
+Ce raccourci fonctionne dans **MAT**, **123**, les deux parties de **Fraction** et les pavés de saisie des outils. Dans **MAT+ → Algèbre**, la deuxième rangée donne accès à **= ≠ < > ≤ ≥ ≡** en un seul appui.
+
+Dans **MAT → Outils → Résoudre**, saisissez par exemple **x² ≠ 4** pour exclure −2 et 2 des solutions réelles. En dictée mathématique, dites « x différent de zéro » pour écrire **x≠0**.
 
 ## Disposition du clavier (version 1.0.2)
 
@@ -83,7 +115,7 @@ En cas de refus, ouvrez **Paramètres → Applications → MathKeyboard → Auto
 
 ## Corrections de la version 3.1
 
-- **MAT → Outils → Maths → Factoriser** accepte les trinômes en x, par exemple 2x²−5x+2, f(x)=x²+6x+9 et x²−5x+6=0. Pour les coefficients rationnels usuels, le calcul du discriminant et des facteurs utilise des fractions. Une racine double donne un carré, les racines irrationnelles gardent le radical. Si Δ est négatif, le clavier indique qu’il n’y a pas de racine réelle et extrait le facteur commun éventuel.
+- **MAT → Outils → Maths → Factoriser** accepte les trinômes en x ou t, par exemple 2x²−5x+2, f(x)=x²+6x+9 et x²−5x+6=0. Pour les coefficients rationnels usuels, le calcul du discriminant et des facteurs utilise des fractions. Une racine double donne un carré, les racines irrationnelles gardent le radical. Si Δ est négatif, le clavier indique qu’il n’y a pas de racine réelle et extrait le facteur commun éventuel.
 - **Graphe → Tableau de variation** accepte aussi sinx, logx et lnx. Les onglets f′ et f″ affichent les dérivées simplifiées. En radians, les dérivées successives de sin(x) sont cos(x) et −sin(x). En degrés, la dérivée d’un angle introduit le facteur π/180. Touchez DEG pour revenir en radians ou RAD pour passer en degrés. Changer d’unité réinitialise le cadrage du graphe.
 - **MAT → Outils → Maths → Dériver** regroupe les deux dérivées. La touche log désigne le logarithme décimal, dont la dérivée en x est 1/(x·ln(10)). La touche ln donne le logarithme naturel, dont la dérivée en x est 1/x.
 - **Intégrale** et **Graphe → Courbes → Aire** affichent F(x) + C, la différence F(b) − F(a), le résultat de l’intégrale et l’aire. Les bornes peuvent être des expressions numériques comme π/2. Les boutons **Copier F(x)** et **Insérer F(x)** reprennent l’expression sans la constante arbitraire. Lorsque la forme simplifiée n’est pas disponible, la primitive est définie par une intégrale à borne variable. Une borne interdite peut nécessiter un calcul de limite séparé.
@@ -105,11 +137,11 @@ Les résultats numériques sont approchés. L’étude exacte de la période con
 
 ### Maths
 
-- **Résoudre** étudie les équations et inéquations polynomiales réelles en x, par exemple x²−5x+6=0 ou 2x+3≥7. **Système** accepte deux équations linéaires en x et y. **Voir les étapes** expose la méthode utilisée.
-- **Développer** et **Factoriser** traitent les polynômes en x jusqu’au degré 16. La factorisation extrait les facteurs linéaires réels. Les racines, les coefficients et les opérations matricielles peuvent être arrondis.
+- **Résoudre** étudie les équations et inéquations polynomiales réelles en x ou t, par exemple x²−5x+6=0 ou 2x+3≥7. **Système** accepte deux équations linéaires en x et y. **Voir les étapes** expose la méthode utilisée.
+- **Développer** et **Factoriser** traitent les polynômes en x ou t jusqu’au degré 16. La factorisation extrait les facteurs linéaires réels. Les racines, les coefficients et les opérations matricielles peuvent être arrondis.
 - **Primitive** couvre notamment les polynômes, puissances, inverses, racines, logarithmes népériens et fonctions trigonométriques d’une expression affine. **Intégrale** donne l’intégrale et l’aire entre deux bornes.
 - **Complexes** accepte les quatre opérations et les puissances entières de −64 à 64 avec la lettre i. **Matrices** calcule déterminant, inverse et produit jusqu’à 8 × 8. Séparez les colonnes par des espaces et les lignes par un point-virgule.
-- **Exact / décimal** réduit les fractions de calculs rationnels et peut conserver la formule symbolique pour les expressions avec des racines ou des fonctions. Les résultats exacts sont disponibles via **Forme exacte** quand les écritures diffèrent.
+- **Exact / décimal** réduit les fractions de calculs rationnels et peut conserver la formule symbolique pour les expressions avec des racines ou des fonctions. La forme exacte est affichée en premier quand elle est disponible. La touche **Décimal** permet de passer à la valeur numérique.
 
 ### Sciences et données
 
@@ -119,7 +151,7 @@ Les résultats numériques sont approchés. L’étude exacte de la période con
 
 ### Saisie et confidentialité
 
-- Un appui long sur une touche de MAT+ ou de **Symboles** l’ajoute aux favoris. La recherche accepte un nom comme « alpha », « racine » ou une rubrique. Un appui long sur un favori le retire.
+- Un appui long sur une touche de MAT+ ou de **Symboles** l’ajoute aux favoris. Dans MAT+, la touche **=** ouvre le menu des comparaisons. La recherche accepte un nom comme « alpha », « racine » ou une rubrique. Un appui long sur un favori le retire.
 - **Fraction empilée** permet de modifier les deux étages séparément. Le texte envoyé reste une fraction linéaire compatible avec les applications. **LaTeX** convertit les expressions usuelles. **Annuler** et **Rétablir** dépendent des commandes d’édition prises en charge par l’application active.
 - **Historique** est désactivé à l’installation. Son activation conserve localement jusqu’à 20 résultats, avec l’expression pour la touche Calculer. Le désactiver supprime la liste. Il est indisponible dans les champs déclarés privés par Android. Les préférences et favoris sont locaux. Le clavier ne demande aucune permission réseau.
 
@@ -160,16 +192,16 @@ Le calcul des dérivées se fait hors ligne à partir de la formule. Les points 
 
 Dans MAT, écrivez une expression avec la touche x, par exemple x²−2, puis touchez Graphe. La courbe s’ouvre à la place du pavé de calcul. Retour redonne accès aux touches sans modifier le texte. Une ligne vide affiche un exemple. Les trois exemples de **Courbes** permettent de changer de fonction sans saisir de texte.
 
-- Sélectionnez une formule dans votre message ou laissez-la seule sur la ligne avant le curseur. Longueur maximale de 160 caractères. Les écritures f(x)= et y= sont reconnues.
+- Sélectionnez une formule dans votre message ou laissez-la seule sur la ligne avant le curseur. Longueur maximale de 160 caractères. Les écritures f(x)=, f(t)= et y= sont reconnues.
 - Exemples utilisables avec les touches MAT ou collés dans le texte : 2x+1, 0,5x²−3, (cos(x))/(x²+1), √(x), ln(x), 2^x, sin(2x). Les angles suivent le mode RAD ou DEG de MAT.
 - Touchez le graphique pour lire les coordonnées à l’abscisse choisie. Faites glisser la grille pour vous déplacer. Pincez ou écartez deux doigts pour zoomer, ou utilisez les touches + et −. Ajuster adapte l’échelle verticale et Recentrer rétablit le cadrage initial.
-- Le tracé se fait hors ligne et représente une seule fonction réelle de x. Les coordonnées sont approchées. Le tracé par échantillonnage peut manquer des détails près des discontinuités et des oscillations rapides.
+- Le tracé se fait hors ligne et représente une fonction réelle d’une seule variable, x ou t. Les coordonnées sont approchées. Le tracé par échantillonnage peut manquer des détails près des discontinuités et des oscillations rapides.
 - Dans les champs de mot de passe signalés par Android, le graphe s’ouvre sur un exemple sans lire la saisie.
 
 ## Apparence et utilisation
 
 - Nuit est le thème par défaut. Papier utilise un fond clair. Auto suit le réglage de votre téléphone. Choisissez le thème dans l’application. Le soleil et la lune permettent de passer directement en mode clair ou sombre et désactivent le réglage automatique.
-- MAT propose x, y et z à droite de √ pour écrire directement des expressions comme x²+y²=z². Le graphe représente une fonction de x.
+- MAT propose x, y, z et t à droite de √ pour écrire directement des expressions comme x²+y²=z² ou 3t²+2t.
 - MAT regroupe les chiffres à gauche, les fonctions en violet et les opérateurs en vert. La touche Calculer ajoute le résultat.
 - Le globe ouvre la liste des claviers installés. Les flèches déplacent le curseur. Entrée se trouve sous la touche de suppression.
 - Maintenez ⌫ pour effacer en continu. Relâchez pour arrêter.
@@ -177,7 +209,7 @@ Dans MAT, écrivez une expression avec la touche x, par exemple x²−2, puis to
 - Grec donne accès aux minuscules et majuscules.
 - MAT → Fraction écrit une parenthèse. Tapez cos, x, ) puis Numérateur → Dénominateur. Tapez x², +, 1 puis Terminer le dénominateur. Vous obtenez (cos(x))/(x²+1). Quitter laisse le texte tel quel. Les deux parties disposent des fonctions MAT et des exposants. Calculer accepte les expressions numériques.
 - MAT → ³⁄₄. Tapez le numérateur, touchez Dénominateur ↓ puis tapez le dénominateur et touchez Terminé. Exemple ¹²⁄₃₄. La saisie est immédiate en Unicode. Le rendu dépend de la police. Calculer prend en charge les fractions numériques.
-- MAT écrit chaque touche au curseur, y compris les exposants et le signe =. Utilisez ⌫ pour corriger. Pour ajouter un résultat, écrivez le calcul sans espaces (160 caractères maximum), puis touchez Calculer. Seul le dernier bloc avant le curseur est évalué, après un espace, une nouvelle ligne, =, : ou ;. En mode DEG, sin(30) donne 0,5. Fermez les parenthèses et utilisez × pour multiplier.
+- MAT écrit chaque touche au curseur, y compris les exposants et le signe =. Utilisez ⌫ pour corriger. Pour ajouter un résultat, écrivez le calcul sans espaces (160 caractères maximum), puis touchez Calculer. Seul le dernier bloc avant le curseur est évalué, après un espace, une nouvelle ligne, =, : ou ;. En mode DEG, sin(30) donne 1/2. Fermez les parenthèses et utilisez × pour multiplier.
 - MAT+ ouvre trois onglets pour l’algèbre, la géométrie et l’analyse. Les formules s’insèrent comme du texte. Leur rendu dépend de la police de l’application.
 
 Comme tout clavier système, le clavier reçoit les frappes. Testez cette version sur du texte non sensible.
@@ -190,7 +222,7 @@ Ouvrez la racine du dépôt dans Android Studio avec le JDK 17, la plateforme An
 
 Les deux variantes se trouvent dans `build/outputs/apk/`. GitHub Actions compile les envois sur `main`, les propositions de modification vers cette branche et les tags commençant par `v`. Le workflow peut aussi être lancé manuellement. La variante de test utilise une clé de débogage temporaire. Son certificat est différent de celui de la version distribuée. Utilisez un émulateur pour la tester si votre téléphone possède déjà la version publiée.
 
-La variante de publication sort de la compilation sans signature. La personne qui prépare la version la signe localement avec `apksigner`, puis contrôle le certificat avec `apksigner verify --verbose --print-certs` avant de joindre l’APK à la release. Conservez la clé de signature hors du dépôt et n’ajoutez aucun mot de passe aux fichiers de compilation. Pour vérifier le téléchargement, placez l’APK et son fichier de contrôle dans le même dossier puis lancez `sha256sum -c MathKeyboard-1.0.2.apk.sha256`.
+La variante de publication sort de la compilation sans signature. La personne qui prépare la version la signe localement avec `apksigner`, puis contrôle le certificat avec `apksigner verify --verbose --print-certs` avant de joindre l’APK à la release. Conservez la clé de signature hors du dépôt et n’ajoutez aucun mot de passe aux fichiers de compilation. Pour vérifier le téléchargement, placez l’APK et son fichier de contrôle dans le même dossier puis lancez `sha256sum -c MathKeyboard-1.0.6.apk.sha256`.
 
 Tests JVM depuis la racine du projet
 

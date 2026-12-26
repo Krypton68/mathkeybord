@@ -33,6 +33,12 @@ private val mathWords=smallNumbers+mapOf(
     "plus" to "+","moins" to "−","fois" to "×","multiplie par" to "×","multipliee par" to "×",
     "divise par" to "/","divisee par" to "/","sur" to "/", "egal" to "=","egal a" to "=",
     "egale" to "=","egale a" to "=","est egal a" to "=","vaut" to "=",
+    "different de" to "≠","est different de" to "≠","egal barre" to "≠",
+    "appartient" to "∈","appartient a" to "∈",
+    "n ' appartient pas" to "∉","n ' appartient pas a" to "∉",
+    "n appartient pas" to "∉","n appartient pas a" to "∉",
+    "ouvre l ' accolade" to "{","ouvre accolade" to "{","accolade ouvrante" to "{",
+    "ferme l ' accolade" to "}","ferme accolade" to "}","accolade fermante" to "}",
     "superieur a" to ">","inferieur a" to "<","superieur ou egal a" to "≥","inferieur ou egal a" to "≤",
     "virgule" to ",","point" to ".","pour cent" to "%",
     "ouvre la parenthese" to "(","ouvre parenthese" to "(","parenthese ouvrante" to "(",
@@ -43,6 +49,7 @@ private val mathWords=smallNumbers+mapOf(
     "tangente" to "tan","arc tangente" to "arctan","logarithme neperien" to "ln",
     "logarithme decimal" to "log","logarithme" to "log","exponentielle" to "exp",
     "iks" to "x","ix" to "x","i grec" to "y","igrec" to "y","zed" to "z","f de x" to "f(x)",
+    "te" to "t","temps" to "t","f de t" to "f(t)","f de te" to "f(t)","f du temps" to "f(t)",
     "infini" to "∞","integrale" to "∫","somme" to "∑",
     "alpha" to "α","beta" to "β","gamma" to "γ","delta" to "δ","epsilon" to "ε","zeta" to "ζ",
     "eta" to "η","theta" to "θ","iota" to "ι","kappa" to "κ","lambda" to "λ","mu" to "μ",
@@ -72,8 +79,8 @@ private fun mathDictation(s:String):String? {
         i+=length
         when {
             next=="de" && tokens.lastOrNull() in functions -> continue
-            next in names || next in functions || next=="f(x)" || decimal.matches(next) -> tokens+=next
-            next.length==1 && next[0] in "αβγδεζηθικλμνξοπρστυφχψω+−×/=<>≥≤()√^.,%∞∫∑$superscripts" -> tokens+=next
+            next in names || next in functions || next=="f(x)" || next=="f(t)" || decimal.matches(next) -> tokens+=next
+            next.length==1 && next[0] in "αβγδεζηθικλμνξοπρστυφχψω+−×/=≠<>≥≤∈∉(){}√^.,%∞∫∑$superscripts" -> tokens+=next
             else -> return null // Preserve the full utterance if it contains unknown words.
         }
     }

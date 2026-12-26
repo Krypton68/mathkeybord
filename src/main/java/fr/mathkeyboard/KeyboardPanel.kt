@@ -75,17 +75,20 @@ internal class KeyboardPanel(context:Context):LinearLayout(context) {
             // Keep short lists near the key, with the cancel key on the far side.
             val center=(key.left+key.right)*0.5f/row.width.coerceAtLeast(1)
             val spare=(5-options.size-1).coerceAtLeast(0).toFloat()
-            val before=(center*5-options.size/2f).coerceIn(0f,spare)
+            // Count the close button when it precedes the choices. In particular
+            // a single brace should sit above its matching parenthesis.
+            val closeFirst=center>0.5f
+            val before=(center*5-options.size/2f-(if(closeFirst) 1f else 0f)).coerceIn(0f,spare)
             val close=context.keyView(colors,"✕",Style.ACTION,description="Fermer les variantes") { dismiss() }
             slot(Space(context),before)
-            if(center>0.5f) slot(close)
+            if(closeFirst) slot(close)
             for(option in options) slot(context.keyView(colors,option,Style.TOOL) {
                 if(strip===bar) {
                     dismiss()
                     choose(option)
                 }
             })
-            if(center<=0.5f) slot(close)
+            if(!closeFirst) slot(close)
             slot(Space(context),spare-before)
             source=key
             hidden=above

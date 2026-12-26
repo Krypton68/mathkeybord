@@ -17,7 +17,7 @@ internal fun exportGraph(context:Context,view:GraphView,colors:Palette) {
     val canvas=Canvas(bitmap)
     canvas.drawColor(colors.canvas)
     val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=colors.text; textSize=34f;typeface=medium }
-    val title="f(x) = "+view.formula+if(view.degrees) "    ·    DEG" else "    ·    RAD"
+    val title=view.title+if(view.degrees) "    ·    DEG" else "    ·    RAD"
     if(p.measureText(title)>width-48) p.textSize*=(width-48)/p.measureText(title)
     canvas.drawText(title,24f,49f,p)
     canvas.translate(0f,top.toFloat());canvas.scale(scale,scale)

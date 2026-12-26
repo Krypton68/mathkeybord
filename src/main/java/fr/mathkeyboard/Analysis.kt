@@ -9,7 +9,8 @@ internal fun num(v:Double)=Expression("#",number=v)
 // Only derivative expressions are simplified, and their domain is checked separately.
 class Expression internal constructor(
     internal val op:String, internal val left:Expression?=null, internal val right:Expression?=null,
-    internal val number:Double=0.0, internal val deg:Boolean=false
+    internal val number:Double=0.0, internal val deg:Boolean=false,
+    internal val literal:String?=null
 ):Curve {
     private val a get()=left!!
     private val b get()=right!!

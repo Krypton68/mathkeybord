@@ -17,7 +17,12 @@ internal fun readNumber(s:String):Double=s.trim().replace(',','.').replace('−'
 internal fun numbers(s:String)=s.trim().split(Regex("[;\\s]+")).map(::readNumber)
 internal fun parseFun(s:String,degree:Boolean=false)=graphCurve(graphFormula(s),degree)
 internal data class Answer(val text:String,val steps:String="",val exact:String?=null,
-                           val antiderivative:String?=null,val notice:String?=null)
+                           val antiderivative:String?=null,val notice:String?=null,val variable:String="x",
+                           val decimalSign:String="≈") {
+    fun inVariable(symbol:String)=if(symbol==variable) this else copy(
+        text=text.inVariable(symbol),steps=steps.inVariable(symbol),exact=exact?.inVariable(symbol),
+        antiderivative=antiderivative?.inVariable(symbol),notice=notice?.inVariable(symbol),variable=symbol)
+}
 internal fun exponent(n:Int)=n.toString().map { superscripts[it-'0'] }.joinToString("")
 
 // Exact ratios for decimal input, arithmetic and balancing coefficients.
@@ -29,8 +34,8 @@ internal class Ratio private constructor(val n:BigInteger,val d:BigInteger) {
             return Ratio(a/g,b/g)
         }
         fun int(i:Int)=of(BigInteger.valueOf(i.toLong()))
-        fun decimal(v:Double):Ratio {
-            val a=BigDecimal.valueOf(v)
+        fun decimal(v:Double)=decimal(BigDecimal.valueOf(v))
+        fun decimal(a:BigDecimal):Ratio {
             return of(a.unscaledValue()*BigInteger.TEN.pow(max(0,-a.scale())),BigInteger.TEN.pow(max(0,a.scale())))
         }
     }
@@ -45,17 +50,6 @@ internal class Ratio private constructor(val n:BigInteger,val d:BigInteger) {
     }
     override fun toString()=(if(d==BigInteger.ONE) "$n" else "$n/$d").replace('-','−')
 }
-private fun Expression.ratio():Ratio {
-    if(op=="#") return Ratio.decimal(number)
-    val a=left!!.ratio()
-    if(op=="neg") return -a
-    val b=right!!.ratio()
-    return when(op) {
-        "+"->a+b; "−"->a-b; "×"->a*b; "/"->a/b
-        "^"->{ require(b.d==BigInteger.ONE && b.n.bitLength()<8); a.power(b.n.toInt()) }
-        else->error("Forme symbolique")
-    }
-}
 internal fun exactNumber(x:Double):String {
     if(!x.isFinite()) return fmt(x)
     for(q in 1..500) {
@@ -63,14 +57,6 @@ internal fun exactNumber(x:Double):String {
         if(abs(p-x*q)<1e-10 && (p!=0.0 || x==0.0)) return fmt(p)+if(q==1) "" else "/$q"
     }
     return "≈ "+fmt(x)
-}
-internal fun exactCalculation(input:String,deg:Boolean):Answer {
-    val f=parseFun(input,deg)
-    require(f.fixed) { "Entre un calcul numérique." }
-    val v=f.at(0.0)
-    require(v.isFinite()) { "Calcul non défini." }
-    val exact=runCatching { f.ratio().toString() }.getOrElse { f.pretty() }
-    return Answer(fmt(v),"${f.pretty()} ≈ ${fmt(v)}",exact)
 }
 internal fun Expression.latex():String {
     fun group(e:Expression)=if(e.op in listOf("+","−","neg")) "\\left("+e.latex()+"\\right)" else e.latex()
@@ -91,16 +77,26 @@ internal fun Expression.latex():String {
         else -> if(a==null) op else "\\"+op+"\\left("+a.latex()+"\\right)"
     }
 }
+private fun relation(raw:String):Pair<Char,List<String>> {
+    val s=raw.filterNot { it.isWhitespace() }
+        .replace(">=","≥").replace("<=","≤").replace("!=","≠")
+    val operators=s.filter { it in "=≠<>≤≥" }
+    require(operators.length<=1) { "Utilise un seul signe de comparaison." }
+    val op=operators.singleOrNull() ?: '='
+    return op to s.split(op)
+}
+
 internal fun toLatex(s:String):String {
-    val tokens=s.replace("≤","<=").replace("≥",">=").split("=")
-    require(tokens.size<=2)
-    return tokens.joinToString("=") { part ->
-        val suffix=part.lastOrNull()?.takeIf { it=='<' || it=='>' }
-        val expr=if(suffix==null) part else part.dropLast(1)
-        val label=expr.trim()
-        val compact=normalizeFractions(label.filterNot { it.isWhitespace() })
-        (if(label=="f(x)") label else Calculator(compact,false,true).parse(true).latex())+(suffix?.toString()?:"")
-    }.replace("<=","\\le ").replace(">=","\\ge ")
+    val (op,parts)=relation(s)
+    val separator=when(op) {
+        '≤' -> "\\le "
+        '≥' -> "\\ge "
+        '≠' -> "\\neq "
+        else -> op.toString()
+    }
+    return parts.joinToString(separator) { part ->
+        if(part=="f(x)" || part=="f(t)") part else Calculator(normalizeFractions(part),false,true).parse(true).latex()
+    }
 }
 internal fun polynomialText(p:Poly):String=buildString {
     for(i in p.indices.reversed()) {
@@ -114,11 +110,9 @@ internal fun polynomialText(p:Poly):String=buildString {
 }.ifBlank { "0" }
 
 private fun Poly.coeff(i:Int)=getOrNull(i) ?: 0.0
-internal fun solveEquation(raw:String):Answer {
-    val s=raw.replace(" ","").replace(">=","≥").replace("<=","≤")
-    val op=s.firstOrNull { it in "=<>≤≥" } ?: '='
-    val parts=s.split(op)
-    require(parts.size<=2)
+internal fun solveEquation(raw:String)=polynomialSolution(raw).inVariable(graphVariable(raw))
+private fun polynomialSolution(raw:String):Answer {
+    val (op,parts)=relation(raw)
     val p=parseFun("("+parts[0]+")-("+(parts.getOrNull(1)?:"0")+")").polynomial()
         ?: error("Équations et inéquations polynomiales en x uniquement.")
     val r=p.realRoots() ?: error("Coefficients trop grands.")
@@ -134,6 +128,15 @@ internal fun solveEquation(raw:String):Answer {
         } else steps.add("Δ < 0, aucune racine réelle.")
     } else if(p.size==2) steps.add("Diviser par ${fmt(b)}. La racine vaut ${fmt(-c)} / ${fmt(b)}.")
     else if(p.size>3) steps.add("Isoler les zéros entre les racines successives de la dérivée, puis utiliser la dichotomie.")
+    if(op=='≠') {
+        steps.add("Exclure les valeurs qui annulent le polynôme.")
+        val text=when {
+            p.size==1 && c==0.0 -> "S = ∅"
+            r.isEmpty() -> "S = ℝ"
+            else -> "S = ℝ ∖ {"+r.joinToString(" ; ") { fmt(it) }+"}"
+        }
+        return Answer(text,steps.joinToString("\n"))
+    }
     if(op=='=') {
         val text=when {
             p.size==1 && c==0.0 -> "Tous les réels"
@@ -161,8 +164,9 @@ internal fun solveEquation(raw:String):Answer {
     return Answer("S = "+pieces.joinToString(" ∪ ").ifEmpty { "∅" },steps.joinToString("\n"))
 }
 
-internal fun transform(raw:String,factor:Boolean):Answer {
-    val formula=graphFormula(raw).removePrefix("p(x)=")
+internal fun transform(raw:String,factor:Boolean)=polynomialTransform(raw,factor).inVariable(graphVariable(raw))
+private fun polynomialTransform(raw:String,factor:Boolean):Answer {
+    val formula=graphFormula(raw).removePrefix("p(x)=").removePrefix("p(t)=")
     val sides=formula.split('=')
     require(sides.size<=2 && sides[0].isNotEmpty()) { "Entre un polynôme en x, par exemple x²−5x+6." }
     val f=if(sides.size==1 || sides[1].isEmpty()) graphCurve(sides[0],false) else
@@ -224,7 +228,7 @@ private fun Expression.imaginary():Complex {
     }
 }
 internal fun complex(raw:String):Answer {
-    require('x' !in raw)
+    require('x' !in raw.lowercase() && graphVariable(raw)=="x")
     val z=parseFun(raw.replace('i','x')).imaginary()
     require(z.re.isFinite() && z.im.isFinite())
     val v=fmt(z.re)+(if(z.im<0) " − " else " + ")+fmt(abs(z.im))+"i"
