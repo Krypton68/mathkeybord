@@ -1,11 +1,13 @@
 package fr.mathkeyboard
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
@@ -22,6 +24,36 @@ internal class KeyboardPanel(context:Context):LinearLayout(context) {
     private var closeSurprise:(()->Unit)?=null
     private val touches=mutableSetOf<Hold>()
     private val slop=ViewConfiguration.get(context).scaledTouchSlop
+    private val side=context.dp(maxOf(4,(resources.configuration.screenWidthDp-760)/2))
+
+    init {
+        setSafePadding(0,0,0)
+    }
+
+    private fun setSafePadding(left:Int,right:Int,bottom:Int) {
+        setPadding(side+left,context.dp(2),side+right,context.dp(5)+bottom)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        requestApplyInsets()
+    }
+
+    // Use only the space still occupied by system UI inside the IME window.
+    // Never include Type.ime() here: it represents the keyboard itself.
+    @Suppress("DEPRECATION")
+    override fun onApplyWindowInsets(insets:WindowInsets):WindowInsets {
+        if(Build.VERSION.SDK_INT>=30) {
+            val bars=insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val gestures=insets.getInsets(WindowInsets.Type.mandatorySystemGestures())
+            setSafePadding(bars.left,bars.right,maxOf(bars.bottom,gestures.bottom))
+        } else {
+            val gestures=if(Build.VERSION.SDK_INT>=29) insets.mandatorySystemGestureInsets.bottom else 0
+            setSafePadding(insets.systemWindowInsetLeft,insets.systemWindowInsetRight,
+                maxOf(insets.systemWindowInsetBottom,gestures))
+        }
+        return insets
+    }
 
     fun bind(key:View, label:String, colors:Palette, choose:(String)->Unit, surprise:Surprise?=null) {
         val options=variantsFor(label)

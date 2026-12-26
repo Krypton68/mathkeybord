@@ -1,8 +1,20 @@
-# MathKeyboard 1.0.0 · Guide d’utilisation et de compilation
+# MathKeyboard 1.0.2 · Guide d’utilisation et de compilation
 
-Cette première version GitHub reprend le clavier distribué directement sous le nom 3.11. Le numéro Android interne passe de 28 à 29 pour permettre la mise à jour des APK précédents signés avec le même certificat. Les numéros entre parenthèses dans ce guide désignent les versions de développement.
+## Installation et mise à jour
 
-Sur Android 7.0 ou ultérieur, téléchargez [l’APK signé](https://github.com/Krypton68/mathkeybord/releases/download/v1.0.0/MathKeyboard-1.0.0.apk) depuis [GitHub Releases](https://github.com/Krypton68/mathkeybord/releases/tag/v1.0.0). Ouvrez MathKeyboard, activez le clavier dans les paramètres, revenez à l’application et sélectionnez-le. Testez le champ de saisie. Le bouton globe permet de revenir au clavier précédent.
+Sur Android 7.0 ou ultérieur, ouvrez **MathKeyboard-1.0.2.apk** et choisissez **Mettre à jour** si le clavier est déjà installé. Le numéro interne Android passe de 30 à 31. Le certificat de signature est identique à celui de la version 1.0.1.
+
+Lors de la première installation, ouvrez MathKeyboard, activez le clavier dans les paramètres, revenez à l’application et sélectionnez-le. Testez le champ de saisie. Le bouton globe permet de revenir au clavier précédent.
+
+## Disposition du clavier (version 1.0.2)
+
+Les dix lettres de **Q à M** ont la même largeur que celles de **A à P**. En bas du clavier, les deux flèches du curseur se trouvent à gauche de la barre d’espace. **Entrée** est à sa droite et **Effacer** juste au-dessus. La barre d’espace reste centrée et occupe environ 71 % de la largeur de la rangée.
+
+Dans **ABC**, **123**, **Grec** et **MAT+**, le point se trouve juste à gauche d’**Effacer**. Touchez-le pour écrire un point. Maintenez-le pendant **0,75 seconde** pour afficher **, ? ! ; : ’ … · •**. Glissez vers un signe puis relâchez, ou levez le doigt avant de toucher le signe. Touchez **✕** pour annuler.
+
+La corbeille se trouve en haut près du globe dans ces quatre onglets. Le clavier tient compte de l’espace réservé par Android aux boutons de navigation et aux gestes, y compris si vous changez de mode de navigation.
+
+Les rubriques suivantes décrivent les fonctions des versions de développement.
 
 ## Arobase (version 3.11)
 
@@ -12,7 +24,7 @@ Pour distribuer le clavier sur un site, partagez uniquement l’APK signé de la
 
 ## Barre d’espace (version 3.10)
 
-La zone tactile de la barre d’espace est environ un quart plus haute que celle des autres touches. Son bord supérieur remonte sous la ponctuation. Elle reste centrée entre les deux flèches.
+La zone tactile de la barre d’espace est environ un quart plus haute que celle des lettres.
 
 ## Accents et disposition (version 3.7)
 
@@ -178,7 +190,7 @@ Ouvrez la racine du dépôt dans Android Studio avec le JDK 17, la plateforme An
 
 Les deux variantes se trouvent dans `build/outputs/apk/`. GitHub Actions compile les envois sur `main`, les propositions de modification vers cette branche et les tags commençant par `v`. Le workflow peut aussi être lancé manuellement. La variante de test utilise une clé de débogage temporaire. Son certificat est différent de celui de la version distribuée. Utilisez un émulateur pour la tester si votre téléphone possède déjà la version publiée.
 
-La variante de publication sort de la compilation sans signature. La personne qui prépare la version la signe localement avec `apksigner`, puis contrôle le certificat avec `apksigner verify --verbose --print-certs` avant de joindre l’APK à la release. Conservez la clé de signature hors du dépôt et n’ajoutez aucun mot de passe aux fichiers de compilation. Pour vérifier le téléchargement, placez l’APK et son fichier de contrôle dans le même dossier puis lancez `sha256sum -c MathKeyboard-1.0.0.apk.sha256`.
+La variante de publication sort de la compilation sans signature. La personne qui prépare la version la signe localement avec `apksigner`, puis contrôle le certificat avec `apksigner verify --verbose --print-certs` avant de joindre l’APK à la release. Conservez la clé de signature hors du dépôt et n’ajoutez aucun mot de passe aux fichiers de compilation. Pour vérifier le téléchargement, placez l’APK et son fichier de contrôle dans le même dossier puis lancez `sha256sum -c MathKeyboard-1.0.2.apk.sha256`.
 
 Tests JVM depuis la racine du projet
 

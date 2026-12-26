@@ -110,14 +110,12 @@ class Keyboard : InputMethodService() {
         val config=resources.configuration
         val rows=when(mode) {
             "MAT" -> if(fraction==FractionPart.NONE) 9 else if(compact) 7 else 10
-            "MAT+", "123" -> 8
-            else -> 7
+            "MAT+", "123" -> 7
+            else -> 6
         }
         val landscape=config.screenWidthDp>config.screenHeightDp
         val budget=if(landscape) config.screenHeightDp*0.68 else config.screenHeightDp*0.55
         heightKey=((budget-10)/rows).toInt().coerceIn(28,if(rows>=9) 46 else 50)
-        val side=dp(maxOf(4,(config.screenWidthDp-760)/2))
-        panel.setPadding(side,dp(2),side,dp(5))
         row(height=minOf(heightKey,46)).apply {
             for (m in listOf("ABC","123","MAT","MAT+","Grec")) {
                 key(m,if(mode==m) SELECTED else TAB,if(m=="MAT+") 1.16f else 1f) {
@@ -132,6 +130,7 @@ class Keyboard : InputMethodService() {
                 selectTheme(if(colors.light) ThemeMode.NIGHT else ThemeMode.PAPER)
                 draw()
             }
+            if(mode!="MAT") trashKey(.86f)
             key("",TAB,.83f,Icon.WORLD) { picker() }
         }
         when(mode) {
@@ -140,26 +139,21 @@ class Keyboard : InputMethodService() {
             "Grec" -> greek()
             else -> letters()
         }
-        row().apply {
-            trashKey()
-            for(c in ",.?!;:’") character(c.toString())
-            editingKeys()
+        (panel.getChildAt(panel.childCount-1) as LinearLayout).apply {
+            character(".",ACTION)
+            backspaceKey()
         }
         spaceRow()
     }
-    private fun LinearLayout.trashKey() {
-        key("",DANGER,1.4f,Icon.TRASH) { confirmClear() }
+    private fun LinearLayout.trashKey(weight:Float=1.4f) {
+        key("",DANGER,weight,Icon.TRASH) { confirmClear() }
     }
     // Both rightmost keys occupy 1/7 of their row, regardless of its key count.
     private fun LinearLayout.endWeight():Float =
         (0 until childCount).sumOf { (getChildAt(it).layoutParams as LinearLayout.LayoutParams).weight.toDouble() }.toFloat()/6f
 
-    private fun LinearLayout.editingKeys() {
-        val above=panel.getChildAt(panel.indexOfChild(this)-1) as LinearLayout
-        above.key("",DELETE,above.endWeight(),Icon.BACK) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }
-        key("",TOOL,endWeight(),Icon.ENTER) {
-            if(!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
-        }
+    private fun LinearLayout.backspaceKey() {
+        key("",DELETE,endWeight(),Icon.BACK) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }
     }
     // Keep the prompt inside the keyboard and preserve the current tool and cursor on cancel.
     internal fun confirmClear(clearTool:(()->Unit)?=null) {
@@ -237,12 +231,14 @@ class Keyboard : InputMethodService() {
         }
     }
     private fun spaceRow() {
-        // The IME is bottom-aligned. Enlarge the actual touch area upwards
-        // without taking height from the punctuation or width from the arrows.
+        // The two arrows together balance Enter so the space bar stays centered.
         row(height=heightKey+heightKey/4).apply {
             key("",ACTION,1f,Icon.LEFT) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT) }
-            key("Espace",SPACE,8f) { insert(" ") }
             key("",ACTION,1f,Icon.RIGHT) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            key("Espace",SPACE,10f) { insert(" ") }
+            key("",TOOL,endWeight(),Icon.ENTER) {
+                if(!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            }
         }
     }
     private fun LinearLayout.character(label:String,style:Style=LETTER,latin:Boolean=false) {
@@ -339,7 +335,7 @@ class Keyboard : InputMethodService() {
             for(c in line) key(fractionKey(fraction,c),if(c.isDigit()) LETTER else OPERATOR)
             if(line=="0xn)") {
                 trashKey()
-                editingKeys()
+                backspaceKey()
             }
         }
         spaceRow()
@@ -611,7 +607,7 @@ class Keyboard : InputMethodService() {
             if(i==mathRows.lastIndex) {
                 if(!inFraction) key("Outils",TOOL,1.55f) { lab().home() }
                 trashKey()
-                editingKeys()
+                backspaceKey()
             }
         }
         spaceRow()

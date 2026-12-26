@@ -15,7 +15,9 @@ fun main() {
     check(variantsFor("A").joinToString("")=="@ÀÂÄÆÁÃÅ")
     check("@" in variantsFor("q") && "@" in variantsFor("Q"))
     check("ẞ" in variantsFor("S") && "×" in variantsFor("X"))
-    check("…" in variantsFor(".") && "’" in variantsFor("'"))
+    val marks=variantsFor(".")
+    check(marks.size==9 && marks.toSet()==setOf(",", "?", "!", ";", ":", "’", "…", "·", "•"))
+    check("’" in variantsFor("'"))
     check(variantsFor("2")==listOf("²","₂"))
     val examples=mapOf(
         "Deux x au carré moins cinq x plus deux." to "2x²−5x+2",

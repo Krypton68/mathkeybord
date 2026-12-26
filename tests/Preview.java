@@ -269,6 +269,7 @@ public class Preview {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
     View v=k.onCreateInputView();android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();host.setContentView(v);
     shot(v,"small",640,0);
+    checkLetterWidths(v,false);
     Assert.assertTrue(clickable(v,"a").performLongClick());
     shot(v,"smallAt311",640,0);
     Assert.assertTrue(clickable(v,"@").getWidth()>=clickable(v,"a").getWidth());
@@ -423,8 +424,12 @@ public class Preview {
       View key=clickable(v,all);
       Assert.assertNotNull(key);
       ViewGroup row=(ViewGroup)key.getParent();
-      Assert.assertSame(clickable(v,"Entrée"),row.getChildAt(row.getChildCount()-1));
-      Assert.assertTrue(row.indexOfChild(key)<row.getChildCount()-1);
+      if(tab.equals("MAT")) {
+        Assert.assertSame(clickable(v,"Effacer un caractère"),row.getChildAt(row.getChildCount()-1));
+        Assert.assertTrue(row.indexOfChild(key)<row.getChildCount()-1);
+      } else {
+        Assert.assertSame(((ViewGroup)v).getChildAt(0),row);
+      }
       Assert.assertNull(find(v,"Effacer la ligne"));
     }
     shot(v,"abc34",1176,0);
@@ -707,7 +712,66 @@ public class Preview {
       tap(v,surpriseClose);pause(60);
     }
   }
-  @Test public void space310() throws Exception {
+  @Test public void punctuation101() throws Exception {
+    Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
+    ViewGroup v=(ViewGroup)k.onCreateInputView();
+    android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
+    host.setContentView(v);
+    EditText ed=new EditText(host);
+    InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
+    ReflectionHelpers.setField(k,"mInputConnection",ic);
+    ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
+    pause(150);
+    final String close="Fermer les variantes";
+    for(String tab:new String[]{"123","Grec","MAT+","ABC"}) {
+      tap(v,tab);pause(100);
+      Assert.assertEquals(tab,tab.equals("ABC")||tab.equals("Grec")?6:7,v.getChildCount());
+      Assert.assertSame(clickable(v,"Effacer un caractère").getParent(),clickable(v,".").getParent());
+      for(String mark:new String[]{",","?","!",";",":","’"}) Assert.assertNull(clickable(v,mark));
+      touchTap(v,".");
+      Assert.assertEquals(".",ed.getText().toString());
+      long t=android.os.SystemClock.uptimeMillis();
+      touchAt(v,".",MotionEvent.ACTION_DOWN,t);pause(650);
+      Assert.assertNull(find(v,close));pause(160);
+      for(String mark:new String[]{",","?","!",";",":","’","…","·","•"}) {
+        Assert.assertTrue(mark,clickable(v,mark).isShown());
+      }
+      touchAt(v,"!",MotionEvent.ACTION_MOVE,t);
+      touchAt(v,"!",MotionEvent.ACTION_UP,t);pause(60);
+      Assert.assertNull(find(v,close));
+      Assert.assertEquals(".!",ed.getText().toString());
+      ed.setText("");
+    }
+    shot(v,"keyboard101",1176,0);
+    int h=v.getHeight();
+    long t=android.os.SystemClock.uptimeMillis();
+    touchAt(v,".",MotionEvent.ACTION_DOWN,t);pause(810);
+    touchAt(v,".",MotionEvent.ACTION_UP,t);pause(80);
+    Assert.assertEquals("",ed.getText().toString());
+    shot(v,"marks101",1176,0);
+    Assert.assertEquals(h,v.getHeight());
+    touchTap(v,";");
+    Assert.assertEquals(";",ed.getText().toString());
+    Assert.assertNull(find(v,close));
+    Assert.assertTrue(clickable(v,".").performLongClick());pause(60);
+    touchTap(v,"Entrée");pause(60);
+    Assert.assertNull(find(v,close));
+    Assert.assertEquals(";",ed.getText().toString());
+    touchTap(v,"Espace");
+    Assert.assertEquals("; ",ed.getText().toString());
+  }
+  static void layoutPanel(View v,int width) {
+    v.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+              View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+    v.layout(0,0,width,v.getMeasuredHeight());
+  }
+  static WindowInsets navigation(int left,int right,int bottom,int gesture) {
+    return new WindowInsets.Builder()
+      .setInsets(WindowInsets.Type.navigationBars(),Insets.of(left,0,right,bottom))
+      .setInsets(WindowInsets.Type.mandatorySystemGestures(),Insets.of(0,0,0,gesture))
+      .setInsets(WindowInsets.Type.ime(),Insets.of(0,0,0,1080)).build();
+  }
+  @Test @Config(sdk={34,35}) public void spaceAboveNavigation101() {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
     View v=k.onCreateInputView();
     android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
@@ -716,31 +780,54 @@ public class Preview {
     InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
     ReflectionHelpers.setField(k,"mInputConnection",ic);
     ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
-    shot(v,"space310",1176,0);
-    View space=clickable(v,"Espace");
-    int[] origin=new int[2],bottom=new int[2],punct=new int[2];
-    v.getLocationInWindow(origin);
-    space.getLocationInWindow(bottom);
-    for(String symbol:new String[]{"!",";"}) {
-      View key=clickable(v,symbol);
-      key.getLocationInWindow(punct);
-      // Tap midway into the newly added area, directly beneath each punctuation key.
-      int extra=space.getHeight()-key.getHeight();
-      Assert.assertTrue(extra>0);
-      Assert.assertEquals(bottom[1],punct[1]+key.getHeight());
-      float x=punct[0]-origin[0]+key.getWidth()/2f,y=bottom[1]-origin[1]+extra/2f;
-      long t=android.os.SystemClock.uptimeMillis();
-      for(int action:new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-        MotionEvent e=MotionEvent.obtain(t,android.os.SystemClock.uptimeMillis(),action,x,y,0);
-        Assert.assertTrue(v.dispatchTouchEvent(e));e.recycle();pause(70);
+    pause(150);
+    v.dispatchApplyWindowInsets(navigation(0,0,0,0));
+    int base=v.getPaddingBottom(), side=v.getPaddingLeft();
+    Assert.assertEquals(Math.round(5*k.getResources().getDisplayMetrics().density),base);
+    for(int[] bars:new int[][]{{0,0,144,72},{0,0,72,72},{0,0,0,66},{0,144,0,0},{144,0,0,0},{0,0,0,0}}) {
+      WindowInsets insets=navigation(bars[0],bars[1],bars[2],bars[3]);
+      int nav=Math.max(bars[2],bars[3]);
+      v.dispatchApplyWindowInsets(insets);
+      v.dispatchApplyWindowInsets(insets);
+      for(String tab:new String[]{"ABC","123","MAT","Fraction","MAT+","Grec"}) {
+        tap(v,tab);
+        layoutPanel(v,1176);
+        Assert.assertEquals(base+nav,v.getPaddingBottom());
+        Assert.assertEquals(side+bars[0],v.getPaddingLeft());
+        Assert.assertEquals(side+bars[1],v.getPaddingRight());
+        View space=clickable(v,"Espace"),row=(View)space.getParent();
+        Assert.assertEquals(v.getHeight()-base-nav,row.getTop()+space.getBottom());
+        Assert.assertEquals(5.0*row.getWidth()/7,space.getWidth(),2);
+        Assert.assertEquals(space.getHeight(),clickable(v,"Entrée").getHeight());
+        Assert.assertEquals(v.getHeight()-base-nav,row.getTop()+clickable(v,"Entrée").getBottom());
+        if(tab.equals("ABC")) checkLetterWidths(v,false);
+        // Touch both ends of the enlarged area, down to its last usable pixel.
+        for(int y:new int[]{row.getTop()+2,v.getHeight()-base-nav-1}) {
+          long t=android.os.SystemClock.uptimeMillis();
+          for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}) {
+            MotionEvent e=MotionEvent.obtain(t,t,action,row.getLeft()+row.getWidth()/2f,y,0);
+            Assert.assertTrue(v.dispatchTouchEvent(e));e.recycle();
+          }
+        }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        // Fraction itself inserts a delimiter on entry.
+        Assert.assertTrue(tab,ed.getText().toString().endsWith("  "));
+        ed.setText("");
       }
-      Assert.assertEquals(" ",ed.getText().toString());
-      touchTap(v,symbol);
-      Assert.assertEquals(" "+symbol,ed.getText().toString());
-      ed.setText("");
     }
   }
-  @Test public void enter37() throws Exception {
+  static void checkLetterWidths(View v,boolean caps) {
+    String top=caps?"AZERTYUIOP":"azertyuiop";
+    String second=caps?"QSDFGHJKLM":"qsdfghjklm";
+    for(int i=0;i<10;i++) {
+      View a=clickable(v,top.substring(i,i+1)),b=clickable(v,second.substring(i,i+1));
+      Assert.assertEquals(10,((ViewGroup)b.getParent()).getChildCount());
+      Assert.assertTrue(b.getWidth()>0);
+      Assert.assertEquals(a.getLeft(),b.getLeft());
+      Assert.assertEquals(a.getWidth(),b.getWidth());
+    }
+  }
+  @Test public void enter102() throws Exception {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
     View v=k.onCreateInputView();
     android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
@@ -758,7 +845,7 @@ public class Preview {
     int n=0;
     for(String mode:new String[]{"MAT","Fraction","Quitter","³⁄₄","Dénominateur ↓","Terminé","MAT+","Géométrie","Analyse","Grec","123","ABC"}) {
       tap(v,mode);
-      shot(v,"position37_"+(n++),1176,0);
+      shot(v,"position102_"+(n++),1176,0);
       View del=clickable(v,"Effacer un caractère"),enter=clickable(v,"Entrée"),space=clickable(v,"Espace");
       int[] top=new int[2],below=new int[2];
       del.getLocationInWindow(top);enter.getLocationInWindow(below);
@@ -766,9 +853,28 @@ public class Preview {
       Assert.assertEquals(mode,top[0],below[0],2);
       Assert.assertEquals(mode,del.getWidth(),enter.getWidth(),2);
       Assert.assertTrue(mode,del.getWidth()>=130);
-      Assert.assertTrue(mode,space.getHeight()>=enter.getHeight()*1.20f);
+      Assert.assertTrue(mode,space.getHeight()>=del.getHeight()*1.20f);
+      Assert.assertSame(mode,space.getParent(),enter.getParent());
+      Assert.assertEquals(mode,space.getRight(),enter.getLeft());
+      Assert.assertEquals(mode,clickable(v,"Flèche gauche").getRight(),clickable(v,"Flèche droite").getLeft());
+      Assert.assertEquals(mode,clickable(v,"Flèche droite").getRight(),space.getLeft());
       Assert.assertEquals(mode,space.getLeft(),((View)space.getParent()).getWidth()-space.getRight(),2);
     }
+    checkLetterWidths(v,false);
+    touchTap(v,"Majuscules");checkLetterWidths(v,true);
+    touchTap(v,"Majuscules");
+    // ArrowKeyMovementMethod needs the host editor's text layout to move the cursor.
+    FrameLayout editorHost=new FrameLayout(host);
+    editorHost.addView(ed,ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);
+    ed.setText("abc");layoutPanel(editorHost,1176);ed.setSelection(2);
+    Assert.assertNotNull(ed.getLayout());
+    touchTap(v,"Flèche gauche");
+    Assert.assertEquals(1,ed.getSelectionStart());
+    touchTap(v,"Flèche droite");
+    Assert.assertEquals(2,ed.getSelectionStart());
+    touchTap(v,"Espace");
+    Assert.assertEquals("ab c",ed.getText().toString());
+    Assert.assertEquals(0,returns[0]);
     ed.setText("abc");ed.setSelection(3);
     long t=android.os.SystemClock.uptimeMillis();
     touchAt(v,"Effacer un caractère",MotionEvent.ACTION_DOWN,t);
@@ -1067,7 +1173,7 @@ public class Preview {
       for(String removed:new String[]{"Maths","Physique","Chimie","Optique","Écriture","Matrices","Probabilités","Unités","Favoris MAT+"}) {
         Assert.assertNull(removed,find(v,removed));
       }
-      Assert.assertEquals(8,((ViewGroup)v).getChildCount());
+      Assert.assertEquals(7,((ViewGroup)v).getChildCount());
       if(name.equals("Algèbre")) { shot(v,"algebra36",1176,0);tap(v,"√"); }
       if(name.equals("Géométrie")) { shot(v,"geometry36",1176,0);tap(v,"πr²"); }
       if(name.equals("Analyse")) { shot(v,"analysisOnly36",1176,0);tap(v,"∫"); }
