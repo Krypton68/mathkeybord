@@ -49,13 +49,12 @@ jobs:
           "$tools/aapt2" dump badging dist/MathKeyboard-test.apk > "$RUNNER_TEMP/debug.txt"
           grep -F "package: name='fr.mathkeyboard.test'" "$RUNNER_TEMP/debug.txt"
           sha256sum dist/MathKeyboard-test.apk
-          for apk in dist/*.apk; do
-            unzip -tq "$apk"
-            "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
-            grep -F "package: name='fr.mathkeyboard'" "$RUNNER_TEMP/manifest.txt"
-            grep -F "provides-component:'ime'" "$RUNNER_TEMP/manifest.txt"
-          done
           "$tools/aapt2" dump badging dist/MathKeyboard-release-unsigned.apk > "$RUNNER_TEMP/release.txt"
+          grep -F "package: name='fr.mathkeyboard'" "$RUNNER_TEMP/release.txt"
+          for variant in debug release; do
+            grep -F "provides-component:'ime'" "$RUNNER_TEMP/$variant.txt"
+          done
+          for apk in dist/*.apk; do unzip -tq "$apk"; done
           if grep -q 'application-debuggable' "$RUNNER_TEMP/release.txt"; then
             echo "La variante de publication autorise le débogage."
             exit 1
