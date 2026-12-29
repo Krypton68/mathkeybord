@@ -1,6 +1,16 @@
-# MathKeyboard 1.0.6 · Guide d’utilisation et de compilation
+# MathKeyboard · Guide d’utilisation et de compilation
 
-## Installation et mise à jour
+## Essai de la version 1.0.9 sur la branche mat-barres
+
+L’APK de test installe **MathKeyboard Test** à côté du clavier habituel. Ouvrez cette application pour activer le second clavier et le choisir. Les réglages des deux claviers sont indépendants.
+
+Dans **MAT**, maintenez la touche **(** pendant environ 0,75 seconde. Faites glisser le doigt sur **|x|** pour une valeur absolue ou sur **‖x‖** pour une norme. Vous pouvez aussi lever le doigt puis toucher l’option. L’accolade **{** reste au centre. Un appui bref écrit une parenthèse.
+
+Le clavier entoure le texte sélectionné ou place le curseur entre deux barres vides. Tapez votre expression, puis utilisez **→** pour franchir la barre de droite avant de continuer, de changer de partie dans **Fraction** ou de toucher **Calculer**. Sur les réels, **|−3|** et **‖−3‖** donnent tous les deux **3**. Pour tracer une courbe, essayez **|x−2|**. Les barres servent aussi à écrire des normes vectorielles, sans calcul automatique des composantes.
+
+En mode **ABC**, l’apostrophe est à gauche du W. Dans **MAT → micro → Maths**, « LN de x » écrit **ln(x)** même si Android transcrit « HLN de x ».
+
+## Installation et mise à jour de la version publiée 1.0.6
 
 Sur Android 7.0 ou ultérieur, ouvrez **MathKeyboard-1.0.6.apk** et choisissez **Mettre à jour** si le clavier est déjà installé. Le numéro interne Android passe de 34 à 35. Le certificat de signature est identique à celui de la version 1.0.5.
 

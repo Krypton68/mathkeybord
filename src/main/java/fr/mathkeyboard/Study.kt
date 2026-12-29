@@ -50,6 +50,7 @@ private fun derivativeSteps(f:Expression):String {
             "√" -> "(√u)′ = u′/(2√u)"
             "ln" -> "(ln u)′ = u′/u"
             "lnabs" -> "(ln|u|)′ = u′/u"
+            "|","‖" -> "Pour u ≠ 0, (|u|)′ = (u/|u|)·u′"
             "arctan" -> "Dérivée de l’arctangente"
             "log" -> "(log u)′ = u′/(u ln 10)"
             "sin","cos","tan" -> "Fonction composée"+if(e.deg) " en degrés, facteur π/180" else ""

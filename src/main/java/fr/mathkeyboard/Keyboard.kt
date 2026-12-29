@@ -241,9 +241,26 @@ class Keyboard : InputMethodService() {
             }
         }
     }
+    private fun insertBars(bar:String) {
+        val ic=currentInputConnection ?: return
+        val selected=if(privateField()) null else ic.getSelectedText(InputConnection.GET_TEXT_WITH_STYLES)
+        ic.beginBatchEdit()
+        try {
+            if(!selected.isNullOrEmpty()) {
+                ic.commitText(android.text.TextUtils.concat(bar,selected,bar),1)
+            } else if(ic.commitText(bar,0)) {
+                // Commit the closing bar first, then the opening one at the same
+                // position. This works even if the editor refuses text extraction.
+                ic.commitText(bar,1)
+            }
+        } finally {
+            ic.endBatchEdit()
+        }
+    }
     private fun LinearLayout.character(label:String,style:Style=LETTER,latin:Boolean=false,weight:Float=1f) {
         fun type(value:String) {
-            insert(value)
+            val bars=mathBars[value]
+            if(bars!=null) insertBars(bars.symbol) else insert(value)
             if(latin && shift==ShiftState.ONCE && value.first().isLetter()) {
                 shift=ShiftState.LOWER
                 draw()
@@ -255,11 +272,11 @@ class Keyboard : InputMethodService() {
             "o" -> Surprise.EGG
             else -> null
         }
-        panel.bind(getChildAt(childCount-1),label,colors,::type,surprise)
+        panel.bind(getChildAt(childCount-1),label,colors,::type,surprise,math=mode=="MAT")
     }
     private fun letters() {
         val abc=mode=="ABC"
-        val lines=if(abc) listOf("1234567890","azertyuiop","qsdfghjklm","wxcvbn'")
+        val lines=if(abc) listOf("1234567890","azertyuiop","qsdfghjklm","'wxcvbn")
             else listOf("1234567890","@#€%&*+-=/","()[]{}±×÷","_~£$<>|°\"\\","«»…^`¥©®")
         for(line in lines) row().apply {
             if(abc && line==lines.last()) addShiftKey(colors,shift,1.4f,heightKey<39) { shift=it;draw() }

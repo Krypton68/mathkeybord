@@ -104,7 +104,7 @@ internal fun Expression.allZeros():List<Double>? {
     polynomial()?.let { return it.realRoots() }
     val a=left ?: return null
     return when(op) {
-        "neg","√","/" -> a.allZeros()
+        "neg","√","/","|","‖" -> a.allZeros()
         "×" -> {
             val l=a.allZeros() ?: return null
             val r=right!!.allZeros() ?: return null
@@ -147,6 +147,7 @@ private fun Expression.leading(x:Double,side:Int):Term? {
     val b=right?.leading(x,side)
     val result=when(op) {
         "neg" -> Term(-a.c,a.power)
+        "|","‖" -> Term(abs(a.c),a.power)
         "×","/" -> {
             if(b==null || op=="/" && b.c==0.0) return null
             if(a.c==0.0 || b.c==0.0) return Term(0.0,0.0)
@@ -179,6 +180,7 @@ private fun Expression.symbolicLimit(x:Double,side:Int):Double {
     return when(op) {
         "ln" -> ln(u)
         "lnabs" -> ln(abs(u))
+        "|","‖" -> abs(u)
         "arctan" -> atan(u)*(if(deg) 180/PI else 1.0)
         "log" -> log10(u)
         "√" -> sqrt(u)

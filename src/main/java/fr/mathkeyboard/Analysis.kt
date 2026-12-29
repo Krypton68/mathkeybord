@@ -42,6 +42,7 @@ class Expression internal constructor(
             "/" -> if(v==0.0) Double.NaN else u/v
             "^" -> u.pow(v)
             "√" -> sqrt(u)
+            "|","‖" -> abs(u) // On the real line the norm is the absolute value.
             "ln" -> ln(u)
             "lnabs" -> ln(abs(u))
             "arctan" -> atan(u)/unit
@@ -159,6 +160,10 @@ class Expression internal constructor(
                 else -> this*(b.derivative()*Expression("ln",a)+b*du/a)
             }
             "√" -> num(0.5)*a.raised(num(-0.5))*du
+            "|","‖" -> when {
+                a.op=="^" && a.b.op=="#" && a.b.number%2==0.0 -> du
+                else -> (a/this)*du
+            }
             "ln","lnabs" -> du/a
             "arctan" -> (if(deg) num(180.0)/Expression("π") else num(1.0))*du/(num(1.0)+a.raised(num(2.0)))
             "log" -> (du/a)/Expression("ln",num(10.0))
@@ -175,7 +180,7 @@ class Expression internal constructor(
         when(op) {
             "/" -> add(b,true)
             "ln","lnabs","log" -> add(a,true)
-            "√" -> add(a,false)
+            "√","|","‖" -> add(a,false)
             "tan" -> add(Expression("cos",a,deg=deg),true)
             "^" -> if(b.fixed) {
                 val n=b.at(0.0)
@@ -212,6 +217,7 @@ class Expression internal constructor(
             }
             "log" -> "log₁₀("+a.pretty()+")"
             "lnabs" -> "ln|"+a.pretty()+"|"
+            "|","‖" -> op+a.pretty()+op
             else -> "$op("+a.pretty()+")"
         }
         return if(precedence<min) "($s)" else s

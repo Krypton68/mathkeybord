@@ -74,6 +74,8 @@ internal fun Expression.latex():String {
         "/" -> "\\frac{"+a!!.latex()+"}{"+b!!.latex()+"}"
         "^" -> (if(a!!.left==null) a.latex() else "\\left("+a.latex()+"\\right)")+"^{"+b!!.latex()+"}"
         "√" -> "\\sqrt{"+a!!.latex()+"}"
+        "|" -> "\\left|"+a!!.latex()+"\\right|"
+        "‖" -> "\\left\\Vert "+a!!.latex()+"\\right\\Vert "
         else -> if(a==null) op else "\\"+op+"\\left("+a.latex()+"\\right)"
     }
 }

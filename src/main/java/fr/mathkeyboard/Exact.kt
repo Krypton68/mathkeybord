@@ -80,6 +80,7 @@ private fun Expression.term():ExactTerm? {
     when(op) {
         "neg" -> return a.signed(true)
         "√" -> return a.squareRoot()
+        "|","‖" -> return a.signed(a.scale.n.signum()<0)
         "sin","cos","tan" -> {
             val angle=a.degrees(deg) ?: return null
             if(angle.d!=BigInteger.ONE) return null

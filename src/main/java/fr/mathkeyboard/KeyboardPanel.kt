@@ -55,8 +55,8 @@ internal class KeyboardPanel(context:Context):LinearLayout(context) {
         return insets
     }
 
-    fun bind(key:View, label:String, colors:Palette, choose:(String)->Unit, surprise:Surprise?=null) {
-        val options=variantsFor(label)
+    fun bind(key:View, label:String, colors:Palette, choose:(String)->Unit, surprise:Surprise?=null, math:Boolean=false) {
+        val options=variantsFor(label,math)
         if(options.isEmpty()) return
         val hold=Hold(key,surprise,colors)
         key.setOnTouchListener(hold)
@@ -82,7 +82,7 @@ internal class KeyboardPanel(context:Context):LinearLayout(context) {
             val close=context.keyView(colors,"✕",Style.ACTION,description="Fermer les variantes") { dismiss() }
             slot(Space(context),before)
             if(closeFirst) slot(close)
-            for(option in options) slot(context.keyView(colors,option,Style.TOOL) {
+            for(option in options) slot(context.keyView(colors,option,Style.TOOL,description=mathBars[option]?.description) {
                 if(strip===bar) {
                     dismiss()
                     choose(option)

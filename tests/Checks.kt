@@ -21,6 +21,8 @@ fun main() {
     check(variantsFor("2")==listOf("²","₂"))
     check(variantsFor("=")==listOf("≠","<",">","≤","≥","≈","≡","∈","∉"))
     check(variantsFor("(")==listOf("{") && variantsFor(")")==listOf("}"))
+    check(variantsFor("(",math=true)==listOf("|x|","{","‖x‖"))
+    check(variantsFor(")",math=true)==listOf("}"))
     check(mathVariables==listOf("x","y","z","t"))
     check(matPlus.getValue("Algèbre").flatten().containsAll(listOf("=","≠","<",">","≤","≥","∈","∉","{","}")))
     val examples=mapOf(
@@ -35,6 +37,8 @@ fun main() {
         "tangente de x" to "tan(x)",
         "logarithme népérien de x" to "ln(x)",
         "log de x" to "log(x)",
+        "LN de x" to "ln(x)", "HLN de x" to "ln(x)", "L.N. de t" to "ln(t)",
+        "elle enne de x" to "ln(x)", "Hélène de x" to "ln(x)", "LN2" to "ln(2)",
         "exponentielle de x" to "e^(x)",
         "x puissance douze moins x au cube" to "x¹²−x³",
         "x puissance moins deux" to "x^−2",
@@ -63,7 +67,11 @@ fun main() {
         "Ma formule ici." to "Ma formule ici."
     )
     for((raw,expected) in examples) check(dictatedText(raw,true)==expected) { "$raw → "+dictatedText(raw,true) }
-    for(text in examples.values.take(23)) graphCurve(graphFormula(text),false)
+    for(text in examples.values.takeWhile { it!="x≠0" }) graphCurve(graphFormula(text),false)
+    for(text in listOf("LN","HLN","L N","H.L.N.","Hélène","elle enne")) {
+        check(dictatedText(text,true)=="ln(")
+        check(dictatedText(text,false)==text)
+    }
     check(dictatedText("Deux x au carré",false)=="Deux x au carré")
     check(dictatedText("À la ligne.",false)=="\n")
     check(dictatedText("nouveau paragraphe",false)=="\n\n")
@@ -351,6 +359,16 @@ fun main() {
     check(fn("¹⁄₂x").at(5.0)==2.5)
     check(fn("0,5x").at(2.0)==1.0)
     check(fn("ln(x)").at(1.0)==0.0)
+    check(fn("2|x−1|").at(-2.0)==6.0)
+    check(fn("‖t+1‖").at(-4.0)==3.0)
+    check(fn("|x|").derivative().at(0.0).isNaN())
+    check(fn("|x|").derivative().at(-1.0)==-1.0)
+    check(fn("|x|").derivative().at(1.0)==1.0)
+    check(fn("ln|x|").at(-1.0)==0.0)
+    check(calculationSuffix("|−3|+‖−4‖",false)==" = 7")
+    check(calculationSuffix("|2−‖−5‖|²",false)==" = 9")
+    for(broken in listOf("|","||","‖‖","|2‖","‖(2+1)","|x|+|"))
+        check(calculationSuffix(broken,false)==null)
     check(fn("log(x)").at(100.0)==2.0)
     for (bad in listOf("bonjour","x+","sin(","(","x^","x".repeat(165))) {
         check(runCatching { fn(bad) }.isFailure)

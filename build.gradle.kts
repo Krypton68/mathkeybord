@@ -12,9 +12,24 @@ android {
     defaultConfig {
         minSdk = 24
         targetSdk = 36
-        versionCode = 35
-        versionName = "1.0.6"
+        versionCode = 38
+        versionName = "1.0.9"
     }
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
+    }
+    sourceSets.getByName("test").java.srcDir("tests")
+    testOptions.unitTests.all {
+        it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        it.testLogging { events("passed", "failed", "skipped") }
+    }
+}
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
 kotlin {
     compilerOptions {
