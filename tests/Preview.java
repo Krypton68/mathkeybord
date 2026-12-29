@@ -86,6 +86,10 @@ public class Preview {
     engine().triggerOnResults(speech("à la ligne"));
     Assert.assertTrue(ed.getText().toString().endsWith("\n"));
     ed.setText("");
+    tap(v,"Saisie vocale");
+    engine().triggerOnResults(speech("HLN"));
+    Assert.assertEquals("HLN",ed.getText().toString());
+    ed.setText("");
     seq(v,"Saisie vocale","Maths");
     engine().triggerOnResults(speech("un sur racine carrée de x"));
     Assert.assertEquals("1/√(x)",ed.getText().toString());
@@ -97,6 +101,27 @@ public class Preview {
     Assert.assertNotNull(find(v,"Réessayer"));
     tap(v,"Retour");
     seq(v,"MAT","Saisie vocale");
+    var naturalLog=engine();
+    naturalLog.triggerOnReadyForSpeech(null);
+    naturalLog.triggerOnPartialResults(speech("HLN"));
+    Assert.assertNotNull(find(v,"ln("));
+    naturalLog.triggerOnPartialResults(speech("HLN de x"));
+    Assert.assertNotNull(find(v,"ln(x)"));
+    Assert.assertEquals("",ed.getText().toString());
+    shot(v,"voiceLn108",1176,0);
+    naturalLog.triggerOnResults(speech("HLN de x"));
+    Assert.assertEquals("ln(x)",ed.getText().toString());
+    seq(v,"Graphe","Tableau de variation","f′(x)");
+    Assert.assertNotNull(find(v,"f′(x) = 1/x"));
+    seq(v,"‹ Graphe","Retour");
+    ed.setText("");
+    tap(v,"Saisie vocale");
+    engine().triggerOnResults(speech("HLN"));
+    Assert.assertEquals("ln(",ed.getText().toString());
+    seq(v,"e",")","Calculer");
+    Assert.assertEquals("ln(e) = 1",ed.getText().toString());
+    ed.setText("");
+    tap(v,"Saisie vocale");
     var maths=engine();
     maths.triggerOnReadyForSpeech(null);
     for(float level:new float[]{1,3,7,5,0,9,10,5,4,0,7,4,1}) maths.triggerOnRmsChanged(level);
@@ -797,6 +822,60 @@ public class Preview {
     seq(v,"t","²","Outils","Intégrale","Calculer","Copier F(t)");
     Assert.assertEquals("t³/3",k.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString());
   }
+  @Test public void bars109() throws Exception {
+    Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
+    View v=k.onCreateInputView();
+    android.app.Activity host=Robolectric.buildActivity(android.app.Activity.class).setup().get();
+    host.setContentView(v);
+    EditText ed=new EditText(host);
+    InputConnection ic=ed.onCreateInputConnection(new EditorInfo());
+    ReflectionHelpers.setField(k,"mInputConnection",ic);
+    ReflectionHelpers.setField(k,"mStartedInputConnection",ic);
+    pause(100);
+    Assert.assertSame(clickable(v,"'").getParent(),clickable(v,"w").getParent());
+    Assert.assertTrue(clickable(v,"'").getLeft()<clickable(v,"w").getLeft());
+    tap(v,"MAT");pause(120);
+    touchTap(v,"(");
+    Assert.assertEquals("(",ed.getText().toString());
+    ed.setText("");
+    variant(v,"(","Fermer les variantes");
+    Assert.assertEquals("",ed.getText().toString());
+    long t=android.os.SystemClock.uptimeMillis();
+    touchAt(v,"(",MotionEvent.ACTION_DOWN,t);pause(810);
+    Assert.assertNotNull(clickable(v,"Valeur absolue"));
+    Assert.assertNotNull(clickable(v,"Norme"));
+    Assert.assertNotNull(clickable(v,"{"));
+    shot(v,"bars109",1176,0);
+    touchAt(v,"|x|",MotionEvent.ACTION_MOVE,t);
+    touchAt(v,"|x|",MotionEvent.ACTION_UP,t);pause(80);
+    Assert.assertEquals("||",ed.getText().toString());
+    Assert.assertEquals(1,ed.getSelectionStart());
+    seq(v,"−","3");
+    Assert.assertEquals("|−3|",ed.getText().toString());
+    ed.setSelection(ed.length());
+    tap(v,"Calculer");
+    Assert.assertEquals("|−3| = 3",ed.getText().toString());
+    ed.setText("a+b");ed.setSelection(2);
+    variant(v,"(","‖x‖");
+    Assert.assertEquals(3,ed.getSelectionStart());
+    tap(v,"x");
+    Assert.assertEquals("a+‖x‖b",ed.getText().toString());
+    ed.setText("y=x−2");ed.setSelection(2,5);
+    variant(v,"(","|x|");
+    Assert.assertEquals("y=|x−2|",ed.getText().toString());
+    Assert.assertEquals(ed.length(),ed.getSelectionStart());
+    seq(v,"Graphe","Retour");
+    ed.setText("");
+    tap(v,"Fraction");variant(v,"(","|x|");tap(v,"x");
+    ed.setSelection(ed.length());tap(v,"Numérateur → Dénominateur");
+    variant(v,"(","‖x‖");tap(v,"t");
+    ed.setSelection(ed.length());tap(v,"Terminer le dénominateur");
+    Assert.assertEquals("(|x|)/(‖t‖)",ed.getText().toString());
+    tap(v,"123");
+    Assert.assertTrue(clickable(v,"(").performLongClick());
+    Assert.assertNull(clickable(v,"|x|"));
+    tap(v,"Fermer les variantes");
+  }
   @Test public void membership104() throws Exception {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
     View v=k.onCreateInputView();
@@ -1016,6 +1095,17 @@ public class Preview {
       Assert.assertEquals(a.getLeft(),b.getLeft());
       Assert.assertEquals(a.getWidth(),b.getWidth());
     }
+    String bottom=caps?"'WXCVBN.":"'wxcvbn.";
+    ViewGroup row=(ViewGroup)clickable(v,"'").getParent();
+    Assert.assertEquals(bottom.length()+2,row.getChildCount());
+    Assert.assertSame(clickable(v,"Majuscules"),row.getChildAt(0));
+    for(int i=0;i<bottom.length();i++) {
+      View key=clickable(v,bottom.substring(i,i+1));
+      Assert.assertSame(key,row.getChildAt(i+1));
+      Assert.assertEquals(row.getChildAt(i).getRight(),key.getLeft());
+      Assert.assertEquals(row.getChildAt(1).getWidth(),key.getWidth(),1);
+    }
+    Assert.assertSame(clickable(v,"Effacer un caractère"),row.getChildAt(row.getChildCount()-1));
   }
   @Test public void enter102() throws Exception {
     Keyboard k=Robolectric.buildService(Keyboard.class).create().get();
@@ -1051,8 +1141,15 @@ public class Preview {
       Assert.assertEquals(mode,space.getLeft(),((View)space.getParent()).getWidth()-space.getRight(),2);
     }
     checkLetterWidths(v,false);
+    ed.setText(""); // Opening both fraction pads above inserted delimiters.
+    touchTap(v,"n");touchTap(v,"'");touchTap(v,"w");
+    Assert.assertEquals("n'w",ed.getText().toString());
+    variant(v,"'","’");
+    Assert.assertEquals("n'w’",ed.getText().toString());
+    ed.setText("");
     touchTap(v,"Majuscules");checkLetterWidths(v,true);
-    touchTap(v,"Majuscules");
+    touchTap(v,"'");touchTap(v,"W");touchTap(v,"n");
+    Assert.assertEquals("'Wn",ed.getText().toString());
     // ArrowKeyMovementMethod needs the host editor's text layout to move the cursor.
     FrameLayout editorHost=new FrameLayout(host);
     editorHost.addView(ed,ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);

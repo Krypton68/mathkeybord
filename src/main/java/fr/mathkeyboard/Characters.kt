@@ -18,7 +18,15 @@ private val alternatives=mapOf(
     '€' to "$£¥₹₽₩", '$' to "€£¥¢", '£' to "€$¥", '°' to "℃℉ºª"
 )
 
-internal fun variantsFor(label:String):List<String> {
+internal data class MathBars(val symbol:String,val description:String)
+internal val mathBars=mapOf(
+    "|x|" to MathBars("|","Valeur absolue"),
+    "‖x‖" to MathBars("‖","Norme")
+)
+
+internal fun variantsFor(label:String,math:Boolean=false):List<String> {
+    // The existing brace stays directly above the opening parenthesis.
+    if(math && label=="(") return listOf("|x|","{","‖x‖")
     val c=label.singleOrNull() ?: return emptyList()
     if(c in '0'..'9') {
         val i=c-'0'

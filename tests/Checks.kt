@@ -21,6 +21,8 @@ fun main() {
     check(variantsFor("2")==listOf("²","₂"))
     check(variantsFor("=")==listOf("≠","<",">","≤","≥","≈","≡","∈","∉"))
     check(variantsFor("(")==listOf("{") && variantsFor(")")==listOf("}"))
+    check(variantsFor("(",math=true)==listOf("|x|","{","‖x‖"))
+    check(variantsFor(")",math=true)==listOf("}"))
     check(mathVariables==listOf("x","y","z","t"))
     check(matPlus.getValue("Algèbre").flatten().containsAll(listOf("=","≠","<",">","≤","≥","∈","∉","{","}")))
     val examples=mapOf(
@@ -34,6 +36,20 @@ fun main() {
         "sinus d’x" to "sin(x)",
         "tangente de x" to "tan(x)",
         "logarithme népérien de x" to "ln(x)",
+        "LN de x" to "ln(x)",
+        "HLN de x" to "ln(x)",
+        "H L N de deux" to "ln(2)",
+        "L.N. de t" to "ln(t)",
+        "HLN d’x au carré" to "ln(x²)",
+        "LN de deux x plus un" to "ln(2x)+1",
+        "Hélène de x" to "ln(x)",
+        "elle enne de trois" to "ln(3)",
+        "LN de x moins log de x" to "ln(x)−log(x)",
+        "deux fois HLN ouvre la parenthèse x plus un ferme la parenthèse" to "2×ln(x+1)",
+        "logarithme naturel de e" to "ln(e)",
+        "HLN(x)" to "ln(x)",
+        "lnx" to "ln(x)",
+        "LN2" to "ln(2)",
         "log de x" to "log(x)",
         "exponentielle de x" to "e^(x)",
         "x puissance douze moins x au cube" to "x¹²−x³",
@@ -63,7 +79,16 @@ fun main() {
         "Ma formule ici." to "Ma formule ici."
     )
     for((raw,expected) in examples) check(dictatedText(raw,true)==expected) { "$raw → "+dictatedText(raw,true) }
-    for(text in examples.values.take(23)) graphCurve(graphFormula(text),false)
+    for(text in examples.values.takeWhile { it!="x≠0" }) graphCurve(graphFormula(text),false)
+    for(raw in listOf("LN","HLN","ln","L N","H LN","H.L.N.","L-N","elle n","elle haine","Hélène")) {
+        check(dictatedText(raw,true)==mathToken("ln")) { raw }
+        check(dictatedText(raw,false)==raw) { raw }
+    }
+    check(dictatedText("HLN de x",false)=="HLN de x")
+    check(dictatedText("Bonjour Hélène",true)=="Bonjour Hélène")
+    check(dictatedText("HLNews",true)=="HLNews")
+    check(Calculator(dictatedText("HLN de e",true),false).result()=="1")
+    check(parseFun(dictatedText("HLN de x",true)).derivative().pretty()=="1/x")
     check(dictatedText("Deux x au carré",false)=="Deux x au carré")
     check(dictatedText("À la ligne.",false)=="\n")
     check(dictatedText("nouveau paragraphe",false)=="\n\n")
@@ -74,7 +99,7 @@ fun main() {
     check(spacedDictation(",", 'a',null)==",")
     check(spacedDictation("\n",'a','b')=="\n")
     check(spacedDictation("école",'’',null)=="école")
-    println("Dictée validée, ${examples.size} exemples en mode Maths et 10 cas de texte")
+    println("Dictée validée, ${examples.size} exemples en mode Maths, raccourcis LN et mode Texte")
     check(transform("2x²−5x+2",true).text=="(2x − 1) · (x − 2)")
     check(transform("x²−5x+6=0",true).text=="(x − 2) · (x − 3) = 0")
     check(transform("f(x)=x²+6x+9",true).text=="(x + 3)²")
@@ -351,6 +376,16 @@ fun main() {
     check(fn("¹⁄₂x").at(5.0)==2.5)
     check(fn("0,5x").at(2.0)==1.0)
     check(fn("ln(x)").at(1.0)==0.0)
+    check(fn("2|x−1|").at(-2.0)==6.0)
+    check(fn("‖t+1‖").at(-4.0)==3.0)
+    check(fn("|x|").derivative().at(0.0).isNaN())
+    check(fn("|x|").derivative().at(-1.0)==-1.0)
+    check(fn("|x|").derivative().at(1.0)==1.0)
+    check(fn("ln|x|").at(-1.0)==0.0)
+    check(calculationSuffix("|−3|+‖−4‖",false)==" = 7")
+    check(calculationSuffix("|2−‖−5‖|²",false)==" = 9")
+    for(broken in listOf("|","||","‖‖","|2‖","‖(2+1)","|x|+|"))
+        check(calculationSuffix(broken,false)==null)
     check(fn("log(x)").at(100.0)==2.0)
     for (bad in listOf("bonjour","x+","sin(","(","x^","x".repeat(165))) {
         check(runCatching { fn(bad) }.isFailure)

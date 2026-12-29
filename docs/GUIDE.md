@@ -1,10 +1,28 @@
-# MathKeyboard 1.0.6 · Guide d’utilisation et de compilation
+# MathKeyboard 1.0.9 · Guide d’utilisation et de compilation
 
 ## Installation et mise à jour
 
-Sur Android 7.0 ou ultérieur, ouvrez **MathKeyboard-1.0.6.apk** et choisissez **Mettre à jour** si le clavier est déjà installé. Le numéro interne Android passe de 34 à 35. Le certificat de signature est identique à celui de la version 1.0.5.
+Sur Android 7.0 ou ultérieur, ouvrez **MathKeyboard-1.0.9.apk** et choisissez **Mettre à jour** si le clavier est déjà installé. Le numéro interne Android passe de 37 à 38. Le certificat de signature est identique à celui des versions 1.0.7 et 1.0.8.
 
 Lors de la première installation, ouvrez MathKeyboard, activez le clavier dans les paramètres, revenez à l’application et sélectionnez-le. Testez le champ de saisie. Le bouton globe permet de revenir au clavier précédent.
+
+## Valeur absolue et norme (version 1.0.9)
+
+Dans **MAT**, maintenez **(** pendant environ 0,75 seconde. Choisissez **|x|** pour une valeur absolue ou **‖x‖** pour une norme. L’accolade **{** reste au centre. Un appui bref écrit une parenthèse.
+
+Si une expression est sélectionnée, les barres l’entourent. Sinon, le curseur se place entre les deux barres. Tapez votre expression, puis utilisez **→** pour franchir la barre de droite avant de poursuivre, de toucher **Calculer** ou de passer au dénominateur dans **Fraction**.
+
+Sur les réels, **|−3|** et **‖−3‖** donnent tous les deux **3**. Essayez **|x−2|** dans **Graphe**. Vous pouvez aussi écrire une norme vectorielle avec les doubles barres. Le calcul à partir des composantes d’un vecteur n’est pas pris en charge.
+
+## Dicter le logarithme népérien (version 1.0.8)
+
+Dans **MAT**, touchez le micro et dites « LN de x » pour écrire **ln(x)**. Si Android transcrit « HLN de x », le clavier le corrige dans l’aperçu et dans la formule insérée. Vous pouvez aussi dire « logarithme népérien de x » ou « logarithme naturel de x ».
+
+Dites « LN » seul pour commencer **ln(**, puis complétez avec les touches du clavier. La commande « log de x » conserve le logarithme décimal **log(x)**. Ces raccourcis s’appliquent uniquement au mode **Maths**.
+
+## Apostrophe et dernière rangée de lettres (version 1.0.7)
+
+Dans **ABC**, l’apostrophe se trouve entre **Majuscules** et **W**. Les lettres **W X C V B N** sont décalées d’une touche vers la droite. Le point suit le **N**. Maintenez l’apostrophe pour choisir **’** ou des guillemets.
 
 ## Valeurs exactes des angles usuels (version 1.0.6)
 
@@ -103,6 +121,9 @@ La suppression de ligne en un seul appui a été retirée. Le pavé des outils u
 | Texte | Point d’interrogation | ? |
 | Maths | Deux x au carré moins cinq x plus deux | 2x²−5x+2 |
 | Maths | Sinus de x plus cosinus de deux x | sin(x)+cos(2x) |
+| Maths | LN | ln( |
+| Maths | LN de x | ln(x) |
+| Maths | Deux fois LN de trois | 2×ln(3) |
 | Maths | Un sur racine carrée de x | 1/√(x) |
 | Maths | Ouvre la parenthèse x plus deux ferme la parenthèse au carré | (x+2)² |
 | Maths | Deux fois trois | 2×3 |
@@ -222,7 +243,7 @@ Ouvrez la racine du dépôt dans Android Studio avec le JDK 17, la plateforme An
 
 Les deux variantes se trouvent dans `build/outputs/apk/`. GitHub Actions compile les envois sur `main`, les propositions de modification vers cette branche et les tags commençant par `v`. Le workflow peut aussi être lancé manuellement. La variante de test utilise une clé de débogage temporaire. Son certificat est différent de celui de la version distribuée. Utilisez un émulateur pour la tester si votre téléphone possède déjà la version publiée.
 
-La variante de publication sort de la compilation sans signature. La personne qui prépare la version la signe localement avec `apksigner`, puis contrôle le certificat avec `apksigner verify --verbose --print-certs` avant de joindre l’APK à la release. Conservez la clé de signature hors du dépôt et n’ajoutez aucun mot de passe aux fichiers de compilation. Pour vérifier le téléchargement, placez l’APK et son fichier de contrôle dans le même dossier puis lancez `sha256sum -c MathKeyboard-1.0.6.apk.sha256`.
+La variante de publication sort de la compilation sans signature. La personne qui prépare la version la signe localement avec `apksigner`, puis contrôle le certificat avec `apksigner verify --verbose --print-certs` avant de joindre l’APK à la release. Conservez la clé de signature hors du dépôt et n’ajoutez aucun mot de passe aux fichiers de compilation. Pour vérifier le téléchargement, placez l’APK et son fichier de contrôle dans le même dossier puis lancez `sha256sum -c MathKeyboard-1.0.9.apk.sha256`.
 
 Tests JVM depuis la racine du projet
 

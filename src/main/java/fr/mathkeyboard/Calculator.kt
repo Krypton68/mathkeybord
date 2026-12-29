@@ -29,24 +29,24 @@ class Calculator(input: String, private val degrees: Boolean, private val typese
         require(pos==source.length)
         return curve
     }
-    private fun sum(): Expression {
-        var n=product()
+    private fun sum(closingBar:Char?=null): Expression {
+        var n=product(closingBar)
         while (true) {
             val left=n
             n=when {
-                take("+") -> Expression("+",left,product())
-                take("−") -> Expression("−",left,product())
+                take("+") -> Expression("+",left,product(closingBar))
+                take("−") -> Expression("−",left,product(closingBar))
                 else -> return n
             }
         }
     }
-    private fun product(): Expression {
+    private fun product(closingBar:Char?): Expression {
         var n=factor()
         while (true) {
             val left=n
             n=when {
                 take("÷") || take("/") -> Expression("/",left,factor())
-                take("×") || pos<source.length && source[pos] in "π√" ||
+                take("×") || pos<source.length && source[pos]!=closingBar && source[pos] in "π√|‖" ||
                     (variable && pos<source.length && (source[pos] in "xe(sctla" || typeset && source[pos].isLetter())) -> Expression("×",left,factor())
                 else -> return n
             }
@@ -67,6 +67,14 @@ class Calculator(input: String, private val degrees: Boolean, private val typese
         return n
     }
     private fun atom(): Expression {
+        // A bar starts a group where an operand is expected. After an operand,
+        // the matching delimiter ends that group instead of multiplying by it.
+        if (pos<source.length && source[pos] in "|‖") {
+            val bar=source[pos++]
+            val inner=sum(bar)
+            require(take(bar.toString()))
+            return Expression(bar.toString(),inner)
+        }
         if (take("π")) return Expression("π")
         if (take("e")) return Expression("e")
         if (variable && take("x")) return Expression("x")

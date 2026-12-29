@@ -47,6 +47,7 @@ private val mathWords=smallNumbers+mapOf(
     "a la puissance" to "^","exposant" to "^",
     "racine" to "√","racine carree" to "√","sqrt" to "√","sinus" to "sin","cosinus" to "cos",
     "tangente" to "tan","arc tangente" to "arctan","logarithme neperien" to "ln",
+    "logarithme naturel" to "ln","helene" to "ln","elle n" to "ln","elle enne" to "ln","elle haine" to "ln",
     "logarithme decimal" to "log","logarithme" to "log","exponentielle" to "exp",
     "iks" to "x","ix" to "x","i grec" to "y","igrec" to "y","zed" to "z","f de x" to "f(x)",
     "te" to "t","temps" to "t","f de t" to "f(t)","f de te" to "f(t)","f du temps" to "f(t)",
@@ -59,11 +60,14 @@ private val mathWords=smallNumbers+mapOf(
 private val functions=setOf("√","sin","cos","tan","arctan","log","ln","exp")
 private val wordOrSymbol=Regex("""[a-z]+|[0-9]+(?:[.,][0-9]+)?|[^\s]""")
 private val compoundWord=Regex("""\b[a-z]+(?:-[a-z]+)+\b""")
+// French recognition can transcribe the spoken letters L N as HLN or H.L.N.
+// Leave words containing these letters intact, but accept joined forms like lnx.
+private val spokenLn=Regex("""(?<![a-z])(?:h[.\s-]*)?l[.\s-]*n\.?(?=[xt]\b|[^a-z]|$)""")
 private val digits=Regex("[0-9]+")
 private val decimal=Regex("[0-9]+([.,][0-9]+)?")
 private val names=setOf("x","y","z","a","b","c","n","i","e","t","k","u","v","π")
 private fun mathDictation(s:String):String? {
-    val expanded=compoundWord.replace(s) { smallNumbers[it.value.replace('-',' ')] ?: it.value }
+    val expanded=compoundWord.replace(spokenLn.replace(s,"ln ")) { smallNumbers[it.value.replace('-',' ')] ?: it.value }
     val words=wordOrSymbol.findAll(expanded.replace("d'","de ")
         .replace("-","−").replace("*","×").replace("÷","/")).map { it.value }.toList()
     if(words.isEmpty() || words.size>200) return null
@@ -126,6 +130,8 @@ private fun mathDictation(s:String):String? {
                 out.append(if(token=="exp") "e^" else token)
                 if(peek()=="(") continue
                 out.append('(')
+                // Saying just “LN” starts a formula, exactly like tapping the ln key.
+                if(token=="ln" && j==tokens.size) continue
                 if(!operand()) return null
                 exponent()
                 out.append(')')

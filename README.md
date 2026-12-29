@@ -7,13 +7,15 @@ Clavier scientifique pour Android, destiné aux étudiants, enseignants et passi
 
 ## Installer MathKeyboard sur Android
 
-**[Télécharger MathKeyboard 1.0.6 pour Android](https://github.com/Krypton68/mathkeybord/releases/download/v1.0.6/MathKeyboard-1.0.6.apk)** · [Toutes les versions](https://github.com/Krypton68/mathkeybord/releases)
+**[Télécharger MathKeyboard 1.0.9 pour Android](https://github.com/Krypton68/mathkeybord/releases/download/v1.0.9/MathKeyboard-1.0.9.apk)** · [Toutes les versions](https://github.com/Krypton68/mathkeybord/releases)
 
-1. Ouvrez le fichier **MathKeyboard-1.0.6.apk** sur un téléphone équipé d’Android 7.0 ou ultérieur.
+1. Ouvrez le fichier **MathKeyboard-1.0.9.apk** sur un téléphone équipé d’Android 7.0 ou ultérieur.
 2. Choisissez **Mettre à jour** si le clavier est déjà installé. Pour une première installation, touchez **Installer**, ouvrez MathKeyboard et suivez les étapes pour activer puis sélectionner le clavier.
-3. Dans **MAT**, passez en **DEG** et essayez **cos(30)** puis **Calculer**. Le clavier affiche **√3/2 ≈ 0,866025403784**.
+3. Dans **MAT**, maintenez **(** puis choisissez **|x|** pour une valeur absolue ou **‖x‖** pour une norme. Entrez votre expression et touchez **→** pour sortir des barres. Si vous avez sélectionné du texte, les barres l’entourent.
 
-La version 1.0.6 ajoute aussi la variable de temps **t**, les comparaisons et les signes **∈ ∉ { }**. [Consulter le guide d’utilisation et de compilation](docs/GUIDE.md).
+En dictée mathématique, dites « LN de x » pour écrire **ln(x)**. Sur le clavier AZERTY, l’apostrophe se trouve maintenant à gauche du W.
+
+[Consulter le guide d’utilisation et de compilation](docs/GUIDE.md) · [Vérifier le téléchargement avec SHA-256](https://github.com/Krypton68/mathkeybord/releases/download/v1.0.9/MathKeyboard-1.0.9.apk.sha256)
 
 <details>
 <summary>Présentation initiale du projet, avant la première publication</summary>
